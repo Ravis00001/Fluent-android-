@@ -15,19 +15,12 @@ import androidx.compose.ui.unit.dp
 @Composable
 fun ConversationLibraryScreen(
     modifier: Modifier,
-    level: String,
-    onLevelChange: (String) -> Unit,
     onOpenConversation: (String) -> Unit
 ) {
     Column(modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(20.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
         Text("Everyday conversations", style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold)
         Text("Choose a situation. Your reply changes what the other person says next.", color = MaterialTheme.colorScheme.onSurfaceVariant)
-        Text("YOUR LEVEL", color = MaterialTheme.colorScheme.primary, style = MaterialTheme.typography.labelMedium)
-        Row(horizontalArrangement = Arrangement.spacedBy(5.dp)) {
-            listOf("A1", "A2", "B1", "B2", "C1", "C2").forEach { item ->
-                FilterChip(selected = level == item, onClick = { onLevelChange(item) }, label = { Text(item) })
-            }
-        }
+        Text("STARTER COLLECTION  •  8 EXCHANGES EACH", color = MaterialTheme.colorScheme.primary, style = MaterialTheme.typography.labelMedium)
         Text("Choose a conversation", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
         conversationScenarios.forEachIndexed { index, scenario ->
             Card(onClick = { onOpenConversation(scenario.id) }, border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)) {
