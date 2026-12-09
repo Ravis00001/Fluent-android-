@@ -145,6 +145,7 @@ private fun FluentApp(darkMode: Boolean, onDarkModeChange: (Boolean) -> Unit) {
                         modifier = Modifier.padding(padding),
                         tense = selectedLesson!!,
                         level = selectedLevel,
+                        onLevelChange = { selectedLevel = it },
                         mode = practiceMode,
                         sentenceIndex = sentenceIndex,
                         onModeChange = { practiceMode = it; sentenceIndex = 0 },
@@ -154,7 +155,7 @@ private fun FluentApp(darkMode: Boolean, onDarkModeChange: (Boolean) -> Unit) {
                         }
                     )
                 } else if (selectedTopic == null) {
-                    LearnScreen(Modifier.padding(padding), selectedLevel, { selectedLevel = it }) {
+                    LearnScreen(Modifier.padding(padding)) {
                         selectedTopic = it
                         sentenceIndex = 0
                     }
@@ -167,7 +168,11 @@ private fun FluentApp(darkMode: Boolean, onDarkModeChange: (Boolean) -> Unit) {
                         sentenceIndex = sentenceIndex,
                         onModeChange = { practiceMode = it; sentenceIndex = 0 },
                         onNext = { sentenceIndex = (sentenceIndex + 1) % sampleSentences.size },
-                        onOpenTense = { tense -> selectedLesson = tense; sentenceIndex = 0 }
+                        onOpenTense = { item ->
+                            if (item.startsWith("CATEGORY:")) selectedTopic = "Tenses: " + item.removePrefix("CATEGORY:")
+                            else selectedLesson = item
+                            sentenceIndex = 0
+                        }
                     )
                 }
             }
@@ -241,12 +246,11 @@ private fun SpeakingScreen(modifier: Modifier, level: String, onLevelChange: (St
 
 @Composable
 private fun LearnScreen(
-    modifier: Modifier, level: String, onLevelChange: (String) -> Unit,
+    modifier: Modifier,
     onTopicClick: (String) -> Unit
 ) {
     ScreenColumn(modifier) {
         ScreenTitle("Learn", "Build sentences, understand grammar and practise speaking.")
-        LevelSelector(level, onLevelChange)
         Text("LEARNING LIBRARY", color = MaterialTheme.colorScheme.primary,
             fontSize = 11.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.2.sp)
         learningTopics.forEach { (title, description) ->
@@ -264,7 +268,7 @@ private fun TopicScreen(
     onOpenTense: (String) -> Unit
 ) {
     ScreenColumn(modifier) {
-        ScreenTitle(topic, "$level level • Learn the pattern, then practise.")
+        ScreenTitle(topic.removePrefix("Tenses: "), "Learn the pattern, then practise.")
         Text("PRACTICE MODE", color = MaterialTheme.colorScheme.primary,
             fontSize = 11.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.2.sp)
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -272,17 +276,26 @@ private fun TopicScreen(
             ModeButton("Free practice", mode == PracticeMode.FREE, Modifier.weight(1f)) { onModeChange(PracticeMode.FREE) }
         }
         if (topic == "Tenses") {
-            SectionHeading("Present tense")
-            listOf("Simple Present", "Present Continuous", "Present Perfect", "Present Perfect Continuous").forEach { name ->
-                ClickableFeatureRow("◷", name + " Tense", "Explanation, examples and level-based practice.") { onOpenTense(name + " Tense") }
+            SectionHeading("Choose a tense category")
+            listOf(
+                "Simple Tenses" to "Simple Present • Simple Past • Simple Future",
+                "Continuous Tenses" to "Present Continuous • Past Continuous • Future Continuous",
+                "Perfect Tenses" to "Present Perfect • Past Perfect • Future Perfect",
+                "Perfect Continuous Tenses" to "Present Perfect Continuous • Past Perfect Continuous • Future Perfect Continuous"
+            ).forEach { (category, description) ->
+                ClickableFeatureRow("◷", category, description) { onOpenTense("CATEGORY:$category") }
             }
-            SectionHeading("Past tense")
-            listOf("Simple Past", "Past Continuous", "Past Perfect", "Past Perfect Continuous").forEach { name ->
-                ClickableFeatureRow("◷", name + " Tense", "Explanation, examples and level-based practice.") { onOpenTense(name + " Tense") }
+        } else if (topic.startsWith("Tenses: ")) {
+            val category = topic.removePrefix("Tenses: ")
+            val tenseNames = when (category) {
+                "Simple Tenses" -> listOf("Simple Present Tense", "Simple Past Tense", "Simple Future Tense")
+                "Continuous Tenses" -> listOf("Present Continuous Tense", "Past Continuous Tense", "Future Continuous Tense")
+                "Perfect Tenses" -> listOf("Present Perfect Tense", "Past Perfect Tense", "Future Perfect Tense")
+                else -> listOf("Present Perfect Continuous Tense", "Past Perfect Continuous Tense", "Future Perfect Continuous Tense")
             }
-            SectionHeading("Future tense")
-            listOf("Simple Future", "Future Continuous", "Future Perfect", "Future Perfect Continuous").forEach { name ->
-                ClickableFeatureRow("◷", name + " Tense", "Explanation, examples and level-based practice.") { onOpenTense(name + " Tense") }
+            SectionHeading("Choose a tense")
+            tenseNames.forEach { tense ->
+                ClickableFeatureRow("◷", tense, "Explanation, examples and selectable CEFR practice.") { onOpenTense(tense) }
             }
         } else if (topic == "Vocabulary") {
             SectionHeading("Vocabulary categories")
@@ -387,6 +400,7 @@ private fun TenseLessonScreen(
     modifier: Modifier,
     tense: String,
     level: String,
+    onLevelChange: (String) -> Unit,
     mode: PracticeMode,
     sentenceIndex: Int,
     onModeChange: (PracticeMode) -> Unit,
@@ -404,7 +418,9 @@ private fun TenseLessonScreen(
         else -> "Work with precise, abstract and academic ideas while maintaining grammatical accuracy."
     }
     ScreenColumn(modifier) {
-        ScreenTitle(tense + " • " + level, usage)
+        ScreenTitle(tense, usage)
+        SectionHeading("Choose your English level")
+        LevelSelector(level, onLevelChange)
         InfoCard(level + " practice focus", levelGuidance)
         InfoCard("Basic sentence pattern", pattern)
         SectionHeading("Examples")
