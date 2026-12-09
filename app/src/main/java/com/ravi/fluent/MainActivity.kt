@@ -85,8 +85,7 @@ import kotlinx.coroutines.withContext
 import com.ravi.fluent.ui.theme.FluentTheme
 
 private enum class AppTab(val label: String, val symbol: String) {
-    HOME("Home", "⌂"), SPEAKING("Speaking", "◖"), LEARN("Learn", "▤"),
-    PROGRESS("Progress", "↗"), SETTINGS("Settings", "⚙")
+    SPEAKING("Everyday", "◖"), TENSES("Tenses", "◷"), LEARN("Learn", "▤")
 }
 
 private enum class PracticeMode { GUIDED, FREE }
@@ -134,7 +133,7 @@ class MainActivity : ComponentActivity() {
 
 @Composable
 private fun FluentApp(darkMode: Boolean, onDarkModeChange: (Boolean) -> Unit) {
-    var selectedTab by rememberSaveable { mutableStateOf(AppTab.HOME) }
+    var selectedTab by rememberSaveable { mutableStateOf(AppTab.SPEAKING) }
     var selectedLevel by rememberSaveable { mutableStateOf("A1") }
     var selectedTopic by rememberSaveable { mutableStateOf<String?>(null) }
     var selectedLesson by rememberSaveable { mutableStateOf<String?>(null) }
@@ -143,13 +142,13 @@ private fun FluentApp(darkMode: Boolean, onDarkModeChange: (Boolean) -> Unit) {
     var practiceMode by rememberSaveable { mutableStateOf(PracticeMode.GUIDED) }
     var sentenceIndex by rememberSaveable { mutableIntStateOf(0) }
 
-    BackHandler(enabled = selectedExtraTool != null || selectedConversationId != null || selectedLesson != null || selectedTopic != null || selectedTab != AppTab.HOME) {
+    BackHandler(enabled = selectedExtraTool != null || selectedConversationId != null || selectedLesson != null || selectedTopic != null || selectedTab != AppTab.SPEAKING) {
         when {
             selectedExtraTool != null -> selectedExtraTool = null
             selectedConversationId != null -> selectedConversationId = null
             selectedLesson != null -> selectedLesson = null
             selectedTopic != null -> selectedTopic = null
-            else -> selectedTab = AppTab.HOME
+            else -> selectedTab = AppTab.SPEAKING
         }
     }
 
@@ -170,11 +169,6 @@ private fun FluentApp(darkMode: Boolean, onDarkModeChange: (Boolean) -> Unit) {
         }
     ) { padding ->
         when (selectedTab) {
-            AppTab.HOME -> HomeScreen(
-                Modifier.padding(padding),
-                onStartToday = { selectedTab = AppTab.SPEAKING },
-                onOpenLearn = { selectedTab = AppTab.LEARN }
-            )
             AppTab.SPEAKING -> {
                 val activeConversation = conversationScenarios.firstOrNull { it.id == selectedConversationId }
                 when {
@@ -188,6 +182,38 @@ private fun FluentApp(darkMode: Boolean, onDarkModeChange: (Boolean) -> Unit) {
                         modifier = Modifier.padding(padding),
                         scenario = activeConversation,
                         onFinish = { selectedConversationId = null }
+                    )
+                }
+            }
+            AppTab.TENSES -> {
+                if (selectedLesson != null) {
+                    TenseLessonScreen(
+                        modifier = Modifier.padding(padding),
+                        tense = selectedLesson!!,
+                        level = selectedLevel,
+                        onLevelChange = { selectedLevel = it },
+                        mode = practiceMode,
+                        sentenceIndex = sentenceIndex,
+                        onModeChange = { practiceMode = it; sentenceIndex = 0 },
+                        onNext = {
+                            val count = tenseSentencesForLevel(selectedLesson!!, selectedLevel).size
+                            sentenceIndex = (sentenceIndex + 1) % count
+                        }
+                    )
+                } else {
+                    TopicScreen(
+                        modifier = Modifier.padding(padding),
+                        topic = selectedTopic ?: "Tenses",
+                        level = selectedLevel,
+                        mode = practiceMode,
+                        sentenceIndex = sentenceIndex,
+                        onModeChange = { practiceMode = it; sentenceIndex = 0 },
+                        onNext = { sentenceIndex = (sentenceIndex + 1) % sampleSentences.size },
+                        onOpenTense = { item ->
+                            if (item.startsWith("CATEGORY:")) selectedTopic = "Tenses: " + item.removePrefix("CATEGORY:")
+                            else selectedLesson = item
+                            sentenceIndex = 0
+                        }
                     )
                 }
             }
@@ -228,8 +254,6 @@ private fun FluentApp(darkMode: Boolean, onDarkModeChange: (Boolean) -> Unit) {
                     )
                 }
             }
-            AppTab.PROGRESS -> ProgressScreen(Modifier.padding(padding))
-            AppTab.SETTINGS -> SettingsScreen(Modifier.padding(padding), darkMode, onDarkModeChange)
         }
     }
 }
