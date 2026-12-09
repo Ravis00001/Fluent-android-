@@ -139,11 +139,13 @@ private fun FluentApp(darkMode: Boolean, onDarkModeChange: (Boolean) -> Unit) {
     var selectedTopic by rememberSaveable { mutableStateOf<String?>(null) }
     var selectedLesson by rememberSaveable { mutableStateOf<String?>(null) }
     var selectedConversationId by rememberSaveable { mutableStateOf<String?>(null) }
+    var selectedExtraTool by rememberSaveable { mutableStateOf<String?>(null) }
     var practiceMode by rememberSaveable { mutableStateOf(PracticeMode.GUIDED) }
     var sentenceIndex by rememberSaveable { mutableIntStateOf(0) }
 
-    BackHandler(enabled = selectedConversationId != null || selectedLesson != null || selectedTopic != null || selectedTab != AppTab.HOME) {
+    BackHandler(enabled = selectedExtraTool != null || selectedConversationId != null || selectedLesson != null || selectedTopic != null || selectedTab != AppTab.HOME) {
         when {
+            selectedExtraTool != null -> selectedExtraTool = null
             selectedConversationId != null -> selectedConversationId = null
             selectedLesson != null -> selectedLesson = null
             selectedTopic != null -> selectedTopic = null
@@ -159,7 +161,7 @@ private fun FluentApp(darkMode: Boolean, onDarkModeChange: (Boolean) -> Unit) {
                 AppTab.entries.forEach { tab ->
                     NavigationBarItem(
                         selected = selectedTab == tab,
-                        onClick = { selectedTab = tab; selectedTopic = null; selectedLesson = null },
+                        onClick = { selectedTab = tab; selectedTopic = null; selectedLesson = null; selectedExtraTool = null; selectedConversationId = null },
                         icon = { Text(tab.symbol, fontSize = 20.sp, fontWeight = FontWeight.SemiBold) },
                         label = { Text(tab.label, maxLines = 1, fontSize = 10.sp) }
                     )
@@ -175,13 +177,14 @@ private fun FluentApp(darkMode: Boolean, onDarkModeChange: (Boolean) -> Unit) {
             )
             AppTab.SPEAKING -> {
                 val activeConversation = conversationScenarios.firstOrNull { it.id == selectedConversationId }
-                if (activeConversation == null) {
-                    ConversationLibraryScreen(
+                when {
+                    selectedExtraTool != null -> LearningToolScreen(selectedExtraTool!!, Modifier.padding(padding))
+                    activeConversation == null -> ConversationLibraryScreen(
                         modifier = Modifier.padding(padding),
-                        onOpenConversation = { selectedConversationId = it }
+                        onOpenConversation = { selectedConversationId = it },
+                        onOpenTool = { selectedExtraTool = it }
                     )
-                } else {
-                    ConversationPracticeScreen(
+                    else -> ConversationPracticeScreen(
                         modifier = Modifier.padding(padding),
                         scenario = activeConversation,
                         onFinish = { selectedConversationId = null }
