@@ -54,6 +54,7 @@ import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
@@ -71,6 +72,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.core.content.ContextCompat
 import java.util.Locale
+import kotlinx.coroutines.delay
 import com.ravi.fluent.ui.theme.FluentTheme
 
 private enum class AppTab(val label: String, val symbol: String) {
@@ -438,6 +440,14 @@ private fun TenseLessonScreen(
 ) {
     val sentences = tenseSentencesForLevel(tense, level)
     val safeIndex = sentenceIndex.coerceIn(0, sentences.lastIndex)
+    var autoAdvance by remember(tense, level) { mutableStateOf(false) }
+    LaunchedEffect(autoAdvance) {
+        if (autoAdvance) {
+            delay(1100)
+            onNext()
+            autoAdvance = false
+        }
+    }
     val (usage, pattern, examples) = tenseTeachingContent(tense)
     val levelGuidance = when (level) {
         "A1" -> "Practise short, familiar sentences about daily life."
@@ -463,7 +473,7 @@ private fun TenseLessonScreen(
         if (mode == PracticeMode.GUIDED) {
             Text("Sentence " + (safeIndex + 1) + " of " + sentences.size, color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 12.sp)
             InfoCard(sentences[safeIndex], "Listen to the sentence, then repeat it using the microphone.")
-            VoicePracticeControls(sentences[safeIndex])
+            VoicePracticeControls(sentences[safeIndex], onAccepted = { autoAdvance = true })
             Button(onClick = onNext, modifier = Modifier.fillMaxWidth()) { Text("Next sentence") }
         } else {
             sentences.forEachIndexed { index, sentence ->
@@ -478,10 +488,11 @@ private fun TenseLessonScreen(
 }
 
 @Composable
-private fun VoicePracticeControls(sentence: String) {
+private fun VoicePracticeControls(sentence: String, onAccepted: (() -> Unit)? = null) {
     val context = LocalContext.current
     var status by remember(sentence) { mutableStateOf("Ready") }
     var recognisedText by remember(sentence) { mutableStateOf("") }
+    var feedback by remember(sentence) { mutableStateOf<Pair<Boolean, String>?>(null) }
     var ttsReady by remember { mutableStateOf(false) }
     val speechRecognizerState = remember { mutableStateOf<SpeechRecognizer?>(null) }
 
@@ -514,7 +525,13 @@ private fun VoicePracticeControls(sentence: String) {
                 sentence = sentence,
                 recognizerState = speechRecognizerState,
                 onStatus = { status = it },
-                onTranscript = { recognisedText = it }
+                onTranscript = {
+                    recognisedText = it
+                    val result = evaluateSentenceMatch(sentence, it)
+                    feedback = result
+                    status = if (result.first) "Sentence matched." else "Check the word differences below."
+                    if (result.first) onAccepted?.invoke()
+                }
             )
         } else {
             status = "Microphone permission was not granted."
@@ -565,6 +582,57 @@ private fun VoicePracticeControls(sentence: String) {
     if (recognisedText.isNotBlank()) {
         InfoCard("Phone recognised", recognisedText)
     }
+    feedback?.let { result ->
+        InfoCard(
+            if (result.first) "Correct! Well done." else "Not an exact match",
+            result.second
+        )
+    }
+}
+
+private fun evaluateSentenceMatch(target: String, spoken: String): Pair<Boolean, String> {
+    fun words(value: String): List<String> =
+        value.lowercase(Locale.ROOT).replace(Regex("[^\\p{L}\\p{N}']+"), " ")
+            .trim().split(Regex("\\s+")).filter { it.isNotBlank() }
+
+    val expected = words(target)
+    val actual = words(spoken)
+    if (expected == actual) return true to "You said the sentence correctly."
+
+    val dp = Array(expected.size + 1) { IntArray(actual.size + 1) }
+    for (i in 0..expected.size) dp[i][0] = i
+    for (j in 0..actual.size) dp[0][j] = j
+    for (i in 1..expected.size) {
+        for (j in 1..actual.size) {
+            val cost = if (expected[i - 1] == actual[j - 1]) 0 else 1
+            dp[i][j] = minOf(
+                dp[i - 1][j] + 1,
+                dp[i][j - 1] + 1,
+                dp[i - 1][j - 1] + cost
+            )
+        }
+    }
+
+    val differences = mutableListOf<String>()
+    var i = expected.size
+    var j = actual.size
+    while (i > 0 || j > 0) {
+        if (i > 0 && j > 0 && expected[i - 1] == actual[j - 1] &&
+            dp[i][j] == dp[i - 1][j - 1]) {
+            i--; j--
+        } else if (i > 0 && j > 0 && dp[i][j] == dp[i - 1][j - 1] + 1) {
+            differences.add("You said '\${actual[j - 1]}'; expected '\${expected[i - 1]}'.")
+            i--; j--
+        } else if (i > 0 && dp[i][j] == dp[i - 1][j] + 1) {
+            differences.add("Missing word: '\${expected[i - 1]}'.")
+            i--
+        } else {
+            differences.add("Extra word: '\${actual[j - 1]}'.")
+            j--
+        }
+    }
+    val detail = differences.asReversed().joinToString("\n")
+    return false to "\$detail\n\nTarget: \$target"
 }
 
 private fun startOnDeviceRecognition(
