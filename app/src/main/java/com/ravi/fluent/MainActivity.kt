@@ -529,6 +529,7 @@ private fun VoicePracticeControls(sentence: String, onAccepted: (() -> Unit)? = 
         ActivityResultContracts.RequestPermission()
     ) { granted ->
         if (granted) {
+            isListeningState.value = true
             startOnDeviceRecognition(
                 context = context,
                 sentence = sentence,
