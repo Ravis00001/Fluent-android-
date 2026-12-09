@@ -1,9 +1,29 @@
 package com.ravi.fluent
 
 import android.os.Bundle
+import android.Manifest
+import android.content.Intent
+import android.content.pm.PackageManager
+import android.os.Build
+import android.speech.RecognitionListener
+import android.speech.RecognizerIntent
+import android.speech.SpeechRecognizer
+import android.speech.SpeechRecognizer.ERROR_AUDIO
+import android.speech.SpeechRecognizer.ERROR_CLIENT
+import android.speech.SpeechRecognizer.ERROR_INSUFFICIENT_PERMISSIONS
+import android.speech.SpeechRecognizer.ERROR_NETWORK
+import android.speech.SpeechRecognizer.ERROR_NETWORK_TIMEOUT
+import android.speech.SpeechRecognizer.ERROR_NO_MATCH
+import android.speech.SpeechRecognizer.ERROR_RECOGNIZER_BUSY
+import android.speech.SpeechRecognizer.ERROR_SERVER
+import android.speech.SpeechRecognizer.ERROR_SPEECH_TIMEOUT
+import android.speech.SpeechRecognizer.ERROR_LANGUAGE_NOT_SUPPORTED
+import android.speech.tts.TextToSpeech
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.setContent
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.activity.enableEdgeToEdge
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
@@ -33,6 +53,8 @@ import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
@@ -42,10 +64,13 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.core.content.ContextCompat
+import java.util.Locale
 import com.ravi.fluent.ui.theme.FluentTheme
 
 private enum class AppTab(val label: String, val symbol: String) {
@@ -437,18 +462,175 @@ private fun TenseLessonScreen(
         }
         if (mode == PracticeMode.GUIDED) {
             Text("Sentence " + (safeIndex + 1) + " of " + sentences.size, color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 12.sp)
-            InfoCard(sentences[safeIndex], "Read the sentence aloud. Audio playback and microphone checking will be connected in a later step.")
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                Button(onClick = {}, enabled = false, modifier = Modifier.weight(1f)) { Text("Listen") }
-                OutlinedButton(onClick = {}, enabled = false, modifier = Modifier.weight(1f)) { Text("Mic") }
-            }
+            InfoCard(sentences[safeIndex], "Listen to the sentence, then repeat it using the microphone.")
+            VoicePracticeControls(sentences[safeIndex])
             Button(onClick = onNext, modifier = Modifier.fillMaxWidth()) { Text("Next sentence") }
         } else {
             sentences.forEachIndexed { index, sentence ->
-                InfoCard((index + 1).toString() + ". " + sentence, "Choose any sentence to practise. Microphone practice will be enabled after speech recognition is implemented.")
+                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    InfoCard((index + 1).toString() + ". " + sentence, "Practise this sentence whenever you like.")
+                    VoicePracticeControls(sentence)
+                }
             }
         }
-        Text("Note: Speech-to-text can compare the words recognised by the phone. It does not, by itself, measure pronunciation accurately.", color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.bodySmall)
+        Text("Speech recognition checks the words it hears. It does not provide a complete pronunciation score.", color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.bodySmall)
+    }
+}
+
+@Composable
+private fun VoicePracticeControls(sentence: String) {
+    val context = LocalContext.current
+    var status by remember(sentence) { mutableStateOf("Ready") }
+    var recognisedText by remember(sentence) { mutableStateOf("") }
+    var ttsReady by remember { mutableStateOf(false) }
+    val speechRecognizerState = remember { mutableStateOf<SpeechRecognizer?>(null) }
+
+    val textToSpeech = remember {
+        TextToSpeech(context) { result ->
+            ttsReady = result == TextToSpeech.SUCCESS
+        }
+    }
+
+    DisposableEffect(textToSpeech) {
+        onDispose {
+            textToSpeech.stop()
+            textToSpeech.shutdown()
+        }
+    }
+
+    DisposableEffect(Unit) {
+        onDispose {
+            speechRecognizerState.value?.destroy()
+            speechRecognizerState.value = null
+        }
+    }
+
+    val permissionLauncher = rememberLauncherForActivityResult(
+        ActivityResultContracts.RequestPermission()
+    ) { granted ->
+        if (granted) {
+            startOnDeviceRecognition(
+                context = context,
+                sentence = sentence,
+                recognizerState = speechRecognizerState,
+                onStatus = { status = it },
+                onTranscript = { recognisedText = it }
+            )
+        } else {
+            status = "Microphone permission was not granted."
+        }
+    }
+
+    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        Button(
+            onClick = {
+                if (ttsReady) {
+                    textToSpeech.language = Locale.forLanguageTag("en-IN")
+                    textToSpeech.setSpeechRate(0.88f)
+                    textToSpeech.speak(sentence, TextToSpeech.QUEUE_FLUSH, null, "fluent_sentence")
+                    status = "Playing sentence…"
+                } else {
+                    status = "English voice is not ready. Check your phone's Text-to-Speech settings."
+                }
+            },
+            modifier = Modifier.weight(1f)
+        ) {
+            Text("🔊 Listen")
+        }
+        OutlinedButton(
+            onClick = {
+                val permission = ContextCompat.checkSelfPermission(
+                    context, Manifest.permission.RECORD_AUDIO
+                )
+                if (permission == PackageManager.PERMISSION_GRANTED) {
+                    startOnDeviceRecognition(
+                        context = context,
+                        sentence = sentence,
+                        recognizerState = speechRecognizerState,
+                        onStatus = { status = it },
+                        onTranscript = { recognisedText = it }
+                    )
+                } else {
+                    permissionLauncher.launch(Manifest.permission.RECORD_AUDIO)
+                }
+            },
+            modifier = Modifier.weight(1f)
+        ) {
+            Text("🎙 Speak")
+        }
+    }
+
+    Text(status, color = MaterialTheme.colorScheme.onSurfaceVariant,
+        style = MaterialTheme.typography.bodySmall)
+    if (recognisedText.isNotBlank()) {
+        InfoCard("Phone recognised", recognisedText)
+    }
+}
+
+private fun startOnDeviceRecognition(
+    context: android.content.Context,
+    sentence: String,
+    recognizerState: androidx.compose.runtime.MutableState<SpeechRecognizer?>,
+    onStatus: (String) -> Unit,
+    onTranscript: (String) -> Unit
+) {
+    if (Build.VERSION.SDK_INT < Build.VERSION_CODES.S) {
+        onStatus("On-device English recognition requires Android 12 or later.")
+        return
+    }
+    if (!SpeechRecognizer.isOnDeviceRecognitionAvailable(context)) {
+        onStatus("On-device speech recognition is not available on this phone. No online fallback was started.")
+        return
+    }
+
+    try {
+        recognizerState.value?.cancel()
+        recognizerState.value?.destroy()
+        val recognizer = SpeechRecognizer.createOnDeviceSpeechRecognizer(context)
+        recognizerState.value = recognizer
+        recognizer.setRecognitionListener(object : RecognitionListener {
+            override fun onReadyForSpeech(params: Bundle?) { onStatus("Listening… Speak now.") }
+            override fun onBeginningOfSpeech() { onStatus("Hearing your voice…") }
+            override fun onRmsChanged(rmsdB: Float) {}
+            override fun onBufferReceived(buffer: ByteArray?) {}
+            override fun onEndOfSpeech() { onStatus("Processing your speech…") }
+            override fun onError(error: Int) {
+                onStatus(when (error) {
+                    ERROR_AUDIO -> "Audio recording error. Please try again."
+                    ERROR_CLIENT -> "Recognition was cancelled. Please try again."
+                    ERROR_INSUFFICIENT_PERMISSIONS -> "Microphone permission is required."
+                    ERROR_NETWORK, ERROR_NETWORK_TIMEOUT, ERROR_SERVER -> "On-device recognition could not complete. Please try again."
+                    ERROR_NO_MATCH -> "I couldn't recognise the sentence. Please speak clearly and try again."
+                    ERROR_RECOGNIZER_BUSY -> "The microphone is busy. Please wait and try again."
+                    ERROR_SPEECH_TIMEOUT -> "I didn't hear anything. Tap Speak and try again."
+                    ERROR_LANGUAGE_NOT_SUPPORTED -> "English recognition is not supported by the installed offline speech service."
+                    else -> "Speech recognition failed. Please try again."
+                })
+            }
+            override fun onResults(results: Bundle?) {
+                val matches = results?.getStringArrayList(SpeechRecognizer.RESULTS_RECOGNITION)
+                val transcript = matches?.firstOrNull().orEmpty()
+                if (transcript.isNotBlank()) {
+                    onTranscript(transcript)
+                    onStatus("Speech recognised. Compare it with the sentence above.")
+                } else {
+                    onStatus("No words were recognised. Please try again.")
+                }
+            }
+            override fun onPartialResults(partialResults: Bundle?) {}
+            override fun onEvent(eventType: Int, params: Bundle?) {}
+        })
+
+        val intent = Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH).apply {
+            putExtra(RecognizerIntent.EXTRA_LANGUAGE_MODEL, RecognizerIntent.LANGUAGE_MODEL_FREE_FORM)
+            putExtra(RecognizerIntent.EXTRA_LANGUAGE, "en-IN")
+            putExtra(RecognizerIntent.EXTRA_LANGUAGE_PREFERENCE, "en-IN")
+            putExtra(RecognizerIntent.EXTRA_PREFER_OFFLINE, true)
+            putExtra(RecognizerIntent.EXTRA_MAX_RESULTS, 1)
+        }
+        recognizer.startListening(intent)
+    } catch (exception: Exception) {
+        onStatus("Could not start offline speech recognition: ${exception.localizedMessage ?: "unknown error"}")
     }
 }
 
