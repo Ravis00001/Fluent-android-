@@ -239,8 +239,8 @@ private fun TopicScreen(
         Text("PRACTICE MODE", color = MaterialTheme.colorScheme.primary,
             fontSize = 11.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.2.sp)
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            ModeButton("Guided practice", mode == PracticeMode.GUIDED) { onModeChange(PracticeMode.GUIDED) }
-            ModeButton("Free practice", mode == PracticeMode.FREE) { onModeChange(PracticeMode.FREE) }
+            ModeButton("Guided practice", mode == PracticeMode.GUIDED, Modifier.weight(1f)) { onModeChange(PracticeMode.GUIDED) }
+            ModeButton("Free practice", mode == PracticeMode.FREE, Modifier.weight(1f)) { onModeChange(PracticeMode.FREE) }
         }
         if (topic == "Tenses") {
             SectionHeading("Choose a tense")
@@ -315,9 +315,9 @@ private fun LevelSelector(level: String, onLevelChange: (String) -> Unit) {
 }
 
 @Composable
-private fun ModeButton(label: String, selected: Boolean, onClick: () -> Unit) {
-    if (selected) Button(onClick = onClick, modifier = Modifier.weight(1f)) { Text(label, fontSize = 12.sp) }
-    else OutlinedButton(onClick = onClick, modifier = Modifier.weight(1f)) { Text(label, fontSize = 12.sp) }
+private fun ModeButton(label: String, selected: Boolean, modifier: Modifier = Modifier, onClick: () -> Unit) {
+    if (selected) Button(onClick = onClick, modifier = modifier) { Text(label, fontSize = 12.sp) }
+    else OutlinedButton(onClick = onClick, modifier = modifier) { Text(label, fontSize = 12.sp) }
 }
 
 @Composable
