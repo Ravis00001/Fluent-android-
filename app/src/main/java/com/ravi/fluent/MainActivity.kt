@@ -58,6 +58,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
@@ -75,6 +76,9 @@ import androidx.compose.ui.unit.sp
 import androidx.core.content.ContextCompat
 import java.util.Locale
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import com.ravi.fluent.ui.theme.FluentTheme
 
 private enum class AppTab(val label: String, val symbol: String) {
@@ -497,6 +501,8 @@ private fun VoicePracticeControls(sentence: String, onAccepted: (() -> Unit)? = 
     var feedback by remember(sentence) { mutableStateOf<Pair<Boolean, String>?>(null) }
     var ttsReady by remember { mutableStateOf(false) }
     val speechRecognizerState = remember { mutableStateOf<SpeechRecognizer?>(null) }
+    val mistakeStore = remember(context) { MistakeStore(context) }
+    val saveScope = rememberCoroutineScope()
 
     val textToSpeech = remember {
         TextToSpeech(context) { result ->
@@ -533,6 +539,7 @@ private fun VoicePracticeControls(sentence: String, onAccepted: (() -> Unit)? = 
                     feedback = result
                     status = if (result.first) "Sentence matched." else "Check the word differences below."
                     if (result.first) onAccepted?.invoke()
+                    else saveScope.launch(Dispatchers.IO) { mistakeStore.saveIncorrect(sentence, it, result.second) }
                 }
             )
         } else {
@@ -573,6 +580,7 @@ private fun VoicePracticeControls(sentence: String, onAccepted: (() -> Unit)? = 
                             feedback = result
                             status = if (result.first) "Sentence matched." else "Check the word differences below."
                             if (result.first) onAccepted?.invoke()
+                            else saveScope.launch(Dispatchers.IO) { mistakeStore.saveIncorrect(sentence, it, result.second) }
                         }
                     )
                 } else {
@@ -817,12 +825,89 @@ private fun ScreenTitle(title: String, subtitle: String) {
 
 @Composable
 private fun ProgressScreen(modifier: Modifier) {
+    val context = LocalContext.current
+    val store = remember(context) { MistakeStore(context) }
+    val scope = rememberCoroutineScope()
+    var showCompleted by rememberSaveable { mutableStateOf(false) }
+    var refreshKey by remember { mutableIntStateOf(0) }
+    var mistakes by remember { mutableStateOf<List<SavedMistake>>(emptyList()) }
+    var selectedMistakeId by rememberSaveable { mutableStateOf<Long?>(null) }
+
+    LaunchedEffect(refreshKey, showCompleted) {
+        mistakes = withContext(Dispatchers.IO) {
+            if (showCompleted) store.getCompleted() else store.getActive()
+        }
+        if (selectedMistakeId != null && mistakes.none { it.id == selectedMistakeId }) {
+            selectedMistakeId = null
+        }
+    }
+
     ScreenColumn(modifier) {
-        ScreenTitle("Your progress", "Your learning history will grow with every practice.")
-        InfoCard("A fresh start", "Complete a lesson or speaking activity and your results will appear here.")
-        FeatureRow("✓", "Practice history", "Review completed activities.")
-        FeatureRow("✎", "My corrections", "Keep useful corrections together for revision.")
-        FeatureRow("↻", "Revision", "Return to words and sentences you have practised.")
+        ScreenTitle("Your progress", "Review mistakes and see how much you have improved.")
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            ModeButton("Mistake Book", !showCompleted, Modifier.weight(1f)) {
+                showCompleted = false
+                selectedMistakeId = null
+            }
+            ModeButton("Completed", showCompleted, Modifier.weight(1f)) {
+                showCompleted = true
+                selectedMistakeId = null
+            }
+        }
+        if (mistakes.isEmpty()) {
+            InfoCard(
+                if (showCompleted) "Nothing completed yet" else "Your Mistake Book is empty",
+                if (showCompleted) "Mistakes you successfully correct will appear here."
+                else "When you make a mistake during speaking practice, Fluent will save it here automatically."
+            )
+        } else {
+            Text(
+                if (showCompleted) "${mistakes.size} corrected sentence(s)" else "${mistakes.size} sentence(s) to practise",
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                style = MaterialTheme.typography.bodySmall
+            )
+            mistakes.forEach { item ->
+                Card(
+                    shape = RoundedCornerShape(18.dp),
+                    colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)
+                ) {
+                    Column(
+                        Modifier.fillMaxWidth().padding(16.dp),
+                        verticalArrangement = Arrangement.spacedBy(8.dp)
+                    ) {
+                        Text("Target sentence", fontWeight = FontWeight.SemiBold)
+                        Text(item.target)
+                        Text("You said", fontWeight = FontWeight.SemiBold, color = MaterialTheme.colorScheme.error)
+                        Text(item.spoken)
+                        if (showCompleted) {
+                            Text("Successfully corrected", color = Color(0xFF2E7D32), style = MaterialTheme.typography.bodySmall)
+                        } else {
+                            OutlinedButton(
+                                onClick = { selectedMistakeId = if (selectedMistakeId == item.id) null else item.id },
+                                modifier = Modifier.fillMaxWidth()
+                            ) {
+                                Text(if (selectedMistakeId == item.id) "Close practice" else "Practise this sentence")
+                            }
+                            if (selectedMistakeId == item.id) {
+                                Text("Listen to the target, then repeat it.", style = MaterialTheme.typography.bodySmall)
+                                VoicePracticeControls(item.target, onAccepted = {
+                                    scope.launch {
+                                        withContext(Dispatchers.IO) { store.markCorrected(item.id) }
+                                        selectedMistakeId = null
+                                        refreshKey++
+                                    }
+                                })
+                            }
+                        }
+                    }
+                }
+            }
+        }
+        Text(
+            "A sentence leaves the active Mistake Book only after speech recognition matches the target sentence.",
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            style = MaterialTheme.typography.bodySmall
+        )
     }
 }
 
