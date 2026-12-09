@@ -74,6 +74,14 @@ private val sampleSentences = listOf(
     "I am learning English every day."
 )
 
+private val simplePresentSentences = listOf(
+    "I work every day.", "She works in a bank.",
+    "I do not drink tea.", "He does not drive a car.",
+    "Do you speak English?", "Does she live here?",
+    "Where do you work?", "What time does he wake up?",
+    "I usually have breakfast at home.", "My office starts at nine."
+)
+
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -92,11 +100,16 @@ private fun FluentApp(darkMode: Boolean, onDarkModeChange: (Boolean) -> Unit) {
     var selectedTab by rememberSaveable { mutableStateOf(AppTab.HOME) }
     var selectedLevel by rememberSaveable { mutableStateOf("A1") }
     var selectedTopic by rememberSaveable { mutableStateOf<String?>(null) }
+    var selectedLesson by rememberSaveable { mutableStateOf<String?>(null) }
     var practiceMode by rememberSaveable { mutableStateOf(PracticeMode.GUIDED) }
     var sentenceIndex by rememberSaveable { mutableIntStateOf(0) }
 
-    BackHandler(enabled = selectedTopic != null || selectedTab != AppTab.HOME) {
-        if (selectedTopic != null) selectedTopic = null else selectedTab = AppTab.HOME
+    BackHandler(enabled = selectedLesson != null || selectedTopic != null || selectedTab != AppTab.HOME) {
+        when {
+            selectedLesson != null -> selectedLesson = null
+            selectedTopic != null -> selectedTopic = null
+            else -> selectedTab = AppTab.HOME
+        }
     }
 
     Scaffold(
@@ -107,7 +120,7 @@ private fun FluentApp(darkMode: Boolean, onDarkModeChange: (Boolean) -> Unit) {
                 AppTab.entries.forEach { tab ->
                     NavigationBarItem(
                         selected = selectedTab == tab,
-                        onClick = { selectedTab = tab; selectedTopic = null },
+                        onClick = { selectedTab = tab; selectedTopic = null; selectedLesson = null },
                         icon = { Text(tab.symbol, fontSize = 20.sp, fontWeight = FontWeight.SemiBold) },
                         label = { Text(tab.label, maxLines = 1, fontSize = 10.sp) }
                     )
@@ -126,7 +139,15 @@ private fun FluentApp(darkMode: Boolean, onDarkModeChange: (Boolean) -> Unit) {
                 onLevelChange = { selectedLevel = it }
             )
             AppTab.LEARN -> {
-                if (selectedTopic == null) {
+                if (selectedLesson != null) {
+                    SimplePresentLessonScreen(
+                        modifier = Modifier.padding(padding),
+                        mode = practiceMode,
+                        sentenceIndex = sentenceIndex,
+                        onModeChange = { practiceMode = it; sentenceIndex = 0 },
+                        onNext = { sentenceIndex = (sentenceIndex + 1) % simplePresentSentences.size }
+                    )
+                } else if (selectedTopic == null) {
                     LearnScreen(Modifier.padding(padding), selectedLevel, { selectedLevel = it }) {
                         selectedTopic = it
                         sentenceIndex = 0
@@ -139,7 +160,8 @@ private fun FluentApp(darkMode: Boolean, onDarkModeChange: (Boolean) -> Unit) {
                         mode = practiceMode,
                         sentenceIndex = sentenceIndex,
                         onModeChange = { practiceMode = it; sentenceIndex = 0 },
-                        onNext = { sentenceIndex = (sentenceIndex + 1) % sampleSentences.size }
+                        onNext = { sentenceIndex = (sentenceIndex + 1) % sampleSentences.size },
+                        onOpenSimplePresent = { selectedLesson = "Simple Present Tense"; sentenceIndex = 0 }
                     )
                 }
             }
@@ -232,7 +254,8 @@ private fun LearnScreen(
 @Composable
 private fun TopicScreen(
     modifier: Modifier, topic: String, level: String, mode: PracticeMode,
-    sentenceIndex: Int, onModeChange: (PracticeMode) -> Unit, onNext: () -> Unit
+    sentenceIndex: Int, onModeChange: (PracticeMode) -> Unit, onNext: () -> Unit,
+    onOpenSimplePresent: () -> Unit
 ) {
     ScreenColumn(modifier) {
         ScreenTitle(topic, "$level level • Learn the pattern, then practise.")
@@ -244,9 +267,9 @@ private fun TopicScreen(
         }
         if (topic == "Tenses") {
             SectionHeading("Choose a tense")
-            listOf("Present tense", "Past tense", "Future tense").forEach {
-                ClickableFeatureRow("◷", it, "Affirmative • Negative • Yes/No questions • WH questions") {}
-            }
+            ClickableFeatureRow("◷", "Simple Present Tense", "Affirmative • Negative • Yes/No questions • WH questions", onOpenSimplePresent)
+            ClickableFeatureRow("◷", "Past tense", "Simple past and other commonly used past forms") {}
+            ClickableFeatureRow("◷", "Future tense", "Ways to talk about plans, decisions and the future") {}
         } else if (topic == "Vocabulary") {
             SectionHeading("Vocabulary categories")
             listOf("Verbs and verb forms", "Nouns", "Adjectives", "Adverbs", "Prepositions",
@@ -287,6 +310,52 @@ private fun topicDescription(topic: String): String = when (topic) {
     "Sentence types" -> "Explore simple, compound, complex, conditional, imperative and interrogative sentences."
     "Practical patterns" -> "Practise useful patterns such as can, could, should, would, have to, used to, want to and going to."
     else -> "Learn common patterns with clear explanations and practical examples."
+}
+
+
+@Composable
+private fun SimplePresentLessonScreen(
+    modifier: Modifier,
+    mode: PracticeMode,
+    sentenceIndex: Int,
+    onModeChange: (PracticeMode) -> Unit,
+    onNext: () -> Unit
+) {
+    ScreenColumn(modifier) {
+        ScreenTitle("Simple Present Tense", "Use it for habits, routines, facts and things that are generally true.")
+        InfoCard("Basic pattern", "I / You / We / They + base verb\nHe / She / It + verb-s or verb-es")
+        SectionHeading("1. Affirmative sentences")
+        InfoCard("How to form it", "Use the base verb with I, you, we and they. Add -s or -es with he, she and it.\n\nI work every day.\nShe works in a bank.\nThey play cricket on Sundays.")
+        SectionHeading("2. Negative sentences")
+        InfoCard("How to form it", "Use do not (don't) with I, you, we and they. Use does not (doesn't) with he, she and it. Use the base verb after does.\n\nI don't drink tea.\nHe doesn't drive a car.")
+        SectionHeading("3. Yes/No questions")
+        InfoCard("How to form it", "Do + I/you/we/they + base verb?\nDoes + he/she/it + base verb?\n\nDo you speak English?\nDoes she live here?")
+        SectionHeading("4. WH questions")
+        InfoCard("How to form it", "WH word + do/does + subject + base verb?\n\nWhere do you work?\nWhat time does he wake up?")
+        SectionHeading("5. Everyday sentences")
+        InfoCard("Useful examples", "I usually have breakfast at home.\nMy office starts at nine.\nShe goes to work by bus.\nWe visit our family on weekends.")
+        SectionHeading("Speaking practice")
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            ModeButton("Guided practice", mode == PracticeMode.GUIDED, Modifier.weight(1f)) { onModeChange(PracticeMode.GUIDED) }
+            ModeButton("Free practice", mode == PracticeMode.FREE, Modifier.weight(1f)) { onModeChange(PracticeMode.FREE) }
+        }
+        if (mode == PracticeMode.GUIDED) {
+            Text("Sentence ${sentenceIndex + 1} of ${simplePresentSentences.size}",
+                color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 12.sp)
+            InfoCard(simplePresentSentences[sentenceIndex], "Read the sentence aloud. Audio playback and microphone checking will be connected in a later step.")
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                Button(onClick = {}, enabled = false, modifier = Modifier.weight(1f)) { Text("Listen") }
+                OutlinedButton(onClick = {}, enabled = false, modifier = Modifier.weight(1f)) { Text("Mic") }
+            }
+            Button(onClick = onNext, modifier = Modifier.fillMaxWidth()) { Text("Next sentence") }
+        } else {
+            simplePresentSentences.forEachIndexed { index, sentence ->
+                InfoCard("${index + 1}. $sentence", "Choose any sentence to practise. Microphone practice will be enabled after speech recognition is implemented.")
+            }
+        }
+        Text("Note: Speech-to-text can compare the words recognised by the phone. It does not, by itself, measure pronunciation accurately.",
+            color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.bodySmall)
+    }
 }
 
 @Composable
