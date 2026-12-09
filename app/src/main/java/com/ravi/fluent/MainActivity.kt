@@ -74,13 +74,14 @@ private val sampleSentences = listOf(
     "I am learning English every day."
 )
 
-private val simplePresentSentences = listOf(
-    "I work every day.", "She works in a bank.",
-    "I do not drink tea.", "He does not drive a car.",
-    "Do you speak English?", "Does she live here?",
-    "Where do you work?", "What time does he wake up?",
-    "I usually have breakfast at home.", "My office starts at nine."
-)
+private fun simplePresentSentencesForLevel(level: String): List<String> = when (level) {
+    "A1" -> listOf("I live in Nashik.", "She likes tea.", "We work every day.", "He plays cricket.", "I do not eat meat.", "She does not drive.", "Do you speak English?", "Does he work here?", "Where do you live?", "What do you do?")
+    "A2" -> listOf("I usually wake up at seven.", "My wife works from home.", "He travels by bus.", "We do not watch television every day.", "She does not eat breakfast early.", "Do they visit you often?", "Does your office open on Sunday?", "How often do you exercise?", "Where does your brother study?", "I sometimes cook dinner.")
+    "B1" -> listOf("I manage design projects at work.", "She regularly checks the project schedule.", "Our team meets every Monday.", "This machine does not operate without power.", "He does not usually make decisions alone.", "Do you agree with this approach?", "Does the company provide technical training?", "Why do people prefer flexible working hours?", "How often do you review your goals?", "Good communication helps teams work effectively.")
+    "B2" -> listOf("The department reviews each proposal before approving it.", "She consistently delivers work ahead of schedule.", "This process reduces errors and saves time.", "The system does not retain personal information.", "He rarely overlooks important details.", "Do these results support your conclusion?", "Does the policy apply to temporary employees?", "To what extent does experience influence performance?", "Why does this method produce more reliable results?", "Regular feedback improves the quality of our work.")
+    "C1" -> listOf("The report identifies several factors that influence long-term performance.", "She approaches complex problems with remarkable clarity.", "The organisation prioritises sustainable improvements over short-term gains.", "This interpretation does not account for all the available evidence.", "He seldom makes assumptions without examining the underlying data.", "Does the proposal adequately address the concerns raised?", "How does the new framework accommodate changing requirements?", "Why does the author distinguish between correlation and causation?", "The evidence suggests that consistency matters more than intensity.", "Effective leadership encourages constructive disagreement.")
+    else -> listOf("The analysis demonstrates how institutional incentives shape individual decision-making.", "Her argument draws on evidence that consistently challenges conventional assumptions.", "The framework distinguishes structural limitations from temporary operational constraints.", "The conclusion does not adequately acknowledge the ambiguity of the available evidence.", "He rarely advances a claim without qualifying its underlying assumptions.", "Does the proposed interpretation withstand closer methodological scrutiny?", "To what extent does the prevailing model account for competing explanations?", "Why does the distinction remain relevant in contemporary discourse?", "The discussion highlights tensions that simplistic explanations routinely overlook.", "A rigorous assessment considers both the implications and limitations of the findings.")
+}
 
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -142,10 +143,11 @@ private fun FluentApp(darkMode: Boolean, onDarkModeChange: (Boolean) -> Unit) {
                 if (selectedLesson != null) {
                     SimplePresentLessonScreen(
                         modifier = Modifier.padding(padding),
+                        level = selectedLevel,
                         mode = practiceMode,
                         sentenceIndex = sentenceIndex,
                         onModeChange = { practiceMode = it; sentenceIndex = 0 },
-                        onNext = { sentenceIndex = (sentenceIndex + 1) % simplePresentSentences.size }
+                        onNext = { sentenceIndex = (sentenceIndex + 1) % simplePresentSentencesForLevel(selectedLevel).size }
                     )
                 } else if (selectedTopic == null) {
                     LearnScreen(Modifier.padding(padding), selectedLevel, { selectedLevel = it }) {
@@ -316,13 +318,24 @@ private fun topicDescription(topic: String): String = when (topic) {
 @Composable
 private fun SimplePresentLessonScreen(
     modifier: Modifier,
+    level: String,
     mode: PracticeMode,
     sentenceIndex: Int,
     onModeChange: (PracticeMode) -> Unit,
     onNext: () -> Unit
 ) {
+    val sentences = simplePresentSentencesForLevel(level)
+    val levelGuidance = when (level) {
+        "A1" -> "Start with short, common sentences about yourself, your family and daily life."
+        "A2" -> "Practise routines, frequency words and familiar everyday situations."
+        "B1" -> "Use the tense to describe work, habits, processes and general facts with more detail."
+        "B2" -> "Build more precise sentences and explain processes, policies and general observations."
+        "C1" -> "Practise formal, nuanced statements and explain complex ideas clearly."
+        else -> "Work with precise, academic and abstract statements while maintaining grammatical accuracy."
+    }
     ScreenColumn(modifier) {
-        ScreenTitle("Simple Present Tense", "Use it for habits, routines, facts and things that are generally true.")
+        ScreenTitle("Simple Present Tense • $level", "Use it for habits, routines, facts and things that are generally true.")
+        InfoCard("$level practice focus", levelGuidance)
         InfoCard("Basic pattern", "I / You / We / They + base verb\nHe / She / It + verb-s or verb-es")
         SectionHeading("1. Affirmative sentences")
         InfoCard("How to form it", "Use the base verb with I, you, we and they. Add -s or -es with he, she and it.\n\nI work every day.\nShe works in a bank.\nThey play cricket on Sundays.")
@@ -340,16 +353,16 @@ private fun SimplePresentLessonScreen(
             ModeButton("Free practice", mode == PracticeMode.FREE, Modifier.weight(1f)) { onModeChange(PracticeMode.FREE) }
         }
         if (mode == PracticeMode.GUIDED) {
-            Text("Sentence ${sentenceIndex + 1} of ${simplePresentSentences.size}",
+            Text("Sentence ${sentenceIndex + 1} of ${sentences.size}",
                 color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 12.sp)
-            InfoCard(simplePresentSentences[sentenceIndex], "Read the sentence aloud. Audio playback and microphone checking will be connected in a later step.")
+            InfoCard(sentences[sentenceIndex], "Read the sentence aloud. Audio playback and microphone checking will be connected in a later step.")
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 Button(onClick = {}, enabled = false, modifier = Modifier.weight(1f)) { Text("Listen") }
                 OutlinedButton(onClick = {}, enabled = false, modifier = Modifier.weight(1f)) { Text("Mic") }
             }
             Button(onClick = onNext, modifier = Modifier.fillMaxWidth()) { Text("Next sentence") }
         } else {
-            simplePresentSentences.forEachIndexed { index, sentence ->
+            sentences.forEachIndexed { index, sentence ->
                 InfoCard("${index + 1}. $sentence", "Choose any sentence to practise. Microphone practice will be enabled after speech recognition is implemented.")
             }
         }
