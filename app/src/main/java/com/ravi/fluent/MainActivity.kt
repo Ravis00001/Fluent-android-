@@ -2,6 +2,7 @@ package com.ravi.fluent
 
 import android.os.Bundle
 import androidx.activity.ComponentActivity
+import androidx.activity.compose.BackHandler
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.compose.foundation.background
@@ -82,6 +83,10 @@ private fun FluentApp(
     onDarkModeChange: (Boolean) -> Unit
 ) {
     var selectedTab by rememberSaveable { mutableStateOf(AppTab.HOME) }
+
+    BackHandler(enabled = selectedTab != AppTab.HOME) {
+        selectedTab = AppTab.HOME
+    }
 
     Scaffold(
         modifier = Modifier.fillMaxSize(),
