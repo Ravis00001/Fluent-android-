@@ -27,26 +27,58 @@ import java.util.Locale
 
 @Composable
 fun ConversationLibraryScreen(modifier: Modifier, onOpenConversation: (String) -> Unit) {
+    val categoryOrder = listOf("daily", "office", "shopping", "travel", "food", "bank", "health", "social", "service", "emergency")
+    val categoryTitles = mapOf(
+        "daily" to "Daily life and family",
+        "office" to "Office and workplace",
+        "shopping" to "Shopping and markets",
+        "travel" to "Travel and transport",
+        "food" to "Restaurants and food",
+        "bank" to "Banking and financial services",
+        "health" to "Health and appointments",
+        "social" to "Social life and friendships",
+        "service" to "Phone calls and customer service",
+        "emergency" to "Emergencies and unexpected situations"
+    )
+    val grouped = conversationScenarios.groupBy { scenario ->
+        if (scenario.partnerRole in categoryOrder) scenario.partnerRole else "starter"
+    }
     Column(modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(20.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
         Text("Everyday conversations", style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold)
         Text("Listen to the other person and answer naturally using your voice.", color = MaterialTheme.colorScheme.onSurfaceVariant)
         Text("${conversationScenarios.size} REAL-LIFE SITUATIONS  •  PRACTISE AT YOUR OWN PACE", color = MaterialTheme.colorScheme.primary, style = MaterialTheme.typography.labelMedium)
-        Text("Choose a conversation", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
-        conversationScenarios.forEachIndexed { index, scenario ->
-            Card(onClick = { onOpenConversation(scenario.id) }, border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)) {
-                Row(Modifier.fillMaxWidth().padding(16.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                    Text("0" + (index + 1), color = MaterialTheme.colorScheme.primary, fontWeight = FontWeight.Bold)
-                    Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                        Text(scenario.title, fontWeight = FontWeight.SemiBold)
-                        Text(scenario.description, color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.bodySmall)
-                        Text("${scenario.turns.size} exchanges", color = MaterialTheme.colorScheme.primary, style = MaterialTheme.typography.labelSmall)
-                        Text("With: " + scenario.partnerRole + " • 8 exchanges", color = MaterialTheme.colorScheme.primary, style = MaterialTheme.typography.labelSmall)
+        categoryOrder.forEach { category ->
+            val scenarios = grouped[category].orEmpty()
+            if (scenarios.isNotEmpty()) {
+                Text(categoryTitles.getValue(category), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
+                scenarios.forEach { scenario ->
+                    Card(onClick = { onOpenConversation(scenario.id) }, border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)) {
+                        Row(Modifier.fillMaxWidth().padding(16.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                                Text(scenario.title, fontWeight = FontWeight.SemiBold)
+                                Text(scenario.description, color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.bodySmall)
+                                Text("${scenario.turns.size} exchanges", color = MaterialTheme.colorScheme.primary, style = MaterialTheme.typography.labelSmall)
+                            }
+                            Text("›", style = MaterialTheme.typography.headlineMedium, color = MaterialTheme.colorScheme.primary)
+                        }
                     }
-                    Text("›", style = MaterialTheme.typography.headlineMedium, color = MaterialTheme.colorScheme.primary)
                 }
             }
         }
-        Text("Conversation prompts and responses are stored in the app. Speech recognition may require your phone speech service or an internet connection.", color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.bodySmall)
+        val starter = grouped["starter"].orEmpty()
+        if (starter.isNotEmpty()) {
+            Text("Original conversations", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
+            starter.forEach { scenario ->
+                Card(onClick = { onOpenConversation(scenario.id) }, border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)) {
+                    Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                        Text(scenario.title, fontWeight = FontWeight.SemiBold)
+                        Text(scenario.description, color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.bodySmall)
+                        Text("${scenario.turns.size} exchanges", color = MaterialTheme.colorScheme.primary, style = MaterialTheme.typography.labelSmall)
+                    }
+                }
+            }
+        }
+        Text("Conversation prompts and examples are stored in the app. Speech recognition may require your phone's speech service or an internet connection.", color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.bodySmall)
     }
 }
 
