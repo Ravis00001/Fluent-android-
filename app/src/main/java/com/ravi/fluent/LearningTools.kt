@@ -273,7 +273,12 @@ private fun MarathiEnglishScreen(modifier: Modifier) {
             Text(phrase.marathi, style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.SemiBold)
             Divider()
             Text("NATURAL ENGLISH", color = MaterialTheme.colorScheme.primary, style = MaterialTheme.typography.labelMedium)
-            phrase.english.forEach { english -> Row(verticalAlignment = Alignment.CenterVertically) { Text("•  ", color = MaterialTheme.colorScheme.primary); Text(english, modifier = Modifier.weight(1f)); SpeakTextButton(english, "Listen") } }
+            phrase.english.forEach { english ->
+                Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                    Text("•  $english", style = MaterialTheme.typography.bodyLarge)
+                    SpeakTextButton(english, "Listen")
+                }
+            }
             Text(phrase.note, color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.bodySmall)
         } }
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
