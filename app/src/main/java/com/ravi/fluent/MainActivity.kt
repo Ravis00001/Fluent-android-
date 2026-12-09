@@ -437,45 +437,8 @@ private fun topicDescription(topic: String): String = when (topic) {
 
 
 private fun tenseSentencesForLevel(tense: String, level: String): List<String> {
-    if (tense == "Simple Present Tense") return simplePresentSentencesForLevel(level).take(4)
-    val levelExamples = when (level) {
-        "A1" -> listOf("I am eating now.", "I have finished my work.", "I have been waiting.", "I visited my friend.", "I was sleeping.", "I had finished my work.", "I had been waiting.", "I will call you.", "I will be working.", "I will have finished by noon.", "I will have been working for two hours.")
-        "A2" -> listOf("She is talking to her manager.", "He has already booked the tickets.", "I have been practising English for a week.", "I travelled to Mumbai last week.", "She was preparing dinner at seven.", "I had finished dinner before he arrived.", "She had been working there for a year.", "I will visit my parents tomorrow.", "I will be travelling tomorrow morning.", "I will have completed the work by Friday.", "By June, I will have been working here for a year.")
-        "B1" -> listOf("The team is testing the new machine.", "The company has introduced a new process.", "I have been working on this project since Monday.", "I completed the design before the deadline.", "The technicians were repairing the equipment.", "I had submitted the report before the manager arrived.", "The machine had been producing unusual noise.", "I will discuss the proposal with my manager.", "The engineers will be testing the equipment tomorrow.", "The team will have tested the system before delivery.", "The team will have been testing the machine for six hours.")
-        "B2" -> listOf("The department is reviewing the revised proposal.", "The new process has reduced production errors.", "The team has been investigating the issue since yesterday.", "The inspection revealed several unexpected defects.", "The technicians were calibrating the equipment when power failed.", "The organisation had completed the assessment before announcing its decision.", "The engineers had been monitoring the vibration for several hours.", "The revised strategy will improve coordination.", "The project team will be assessing the results next week.", "The contractor will have completed installation by month-end.", "The researchers will have been analysing the results for several months.")
-        "C1" -> listOf("Researchers are examining how these variables interact.", "The investigation has identified previously overlooked factors.", "The organisation has been implementing structural reforms since January.", "The inquiry exposed weaknesses in oversight procedures.", "The committee was considering alternatives when new evidence emerged.", "The board had approved the framework before objections became public.", "The institution had been experiencing financial pressure for several years.", "The findings will inform subsequent resource-allocation decisions.", "The committee will be examining the recommendations next session.", "The researchers will have completed the analysis by then.", "The institution will have been undergoing restructuring for eighteen months.")
-        else -> listOf("The analysis is reassessing assumptions underpinning the current strategy.", "The accumulated evidence has challenged foundational assumptions.", "Researchers have been scrutinising institutional incentives and individual behaviour.", "The investigation revealed inconsistencies that weakened the original hypothesis.", "Scholars were questioning the framework as contradictory evidence accumulated.", "The researchers had formulated the hypothesis before contradictory evidence emerged.", "The discipline had been debating the distinction for several decades.", "The emerging evidence will necessitate a more nuanced interpretation.", "Researchers will be examining the implications as evidence becomes available.", "The study will have evaluated the competing explanations by then.", "Scholars will have been investigating the phenomenon for several decades.")
-    }
-    val index = when (tense) {
-        "Present Continuous Tense" -> 0
-        "Present Perfect Tense" -> 1
-        "Present Perfect Continuous Tense" -> 2
-        "Simple Past Tense" -> 3
-        "Past Continuous Tense" -> 4
-        "Past Perfect Tense" -> 5
-        "Past Perfect Continuous Tense" -> 6
-        "Simple Future Tense" -> 7
-        "Future Continuous Tense" -> 8
-        "Future Perfect Tense" -> 9
-        else -> 10
-    }
-    val first = levelExamples[index]
-    val second = when (index) {
-        0 -> first.replace("I am", "She is").replace("The team is", "The department is")
-        1 -> first.replace("I have", "She has").replace("The company has", "The organisation has")
-        2 -> first.replace("I have", "She has").replace("The team has", "The department has")
-        3 -> first.replace("I ", "She ").replace("The inspection", "The review")
-        4 -> first.replace("I was", "They were").replace("The technicians were", "The engineers were")
-        5 -> first.replace("I had", "She had").replace("The board had", "The committee had")
-        6 -> first.replace("I had", "She had").replace("The engineers had", "The technicians had")
-        7 -> first.replace("I will", "She will").replace("The revised strategy", "The updated strategy")
-        8 -> first.replace("I will", "She will").replace("The project team", "The engineering team")
-        9 -> first.replace("I will have", "She will have").replace("The contractor", "The supplier")
-        else -> first.replace("The researchers", "The research team").replace("Scholars will", "Researchers will")
-    }
-    return listOf(first, second, levelExamples[(index + 1) % levelExamples.size], levelExamples[(index + 2) % levelExamples.size])
+    return expandedTenseSentences(tense, level)
 }
-
 private fun tenseTeachingContent(tense: String): Triple<String, String, String> = when (tense) {
     "Simple Present Tense" -> Triple("Use for habits, routines, facts and general truths.", "I / You / We / They + base verb; He / She / It + verb-s/-es.", "I work every day.\nShe works in a bank.\nI do not drink tea.\nDo you speak English?\nWhere does he work?")
     "Present Continuous Tense" -> Triple("Use for actions happening now or around the present time.", "Subject + am / is / are + verb-ing.", "I am studying now.\nShe is cooking dinner.\nThey are not sleeping.\nAre you listening?\nWhat are they doing?")
