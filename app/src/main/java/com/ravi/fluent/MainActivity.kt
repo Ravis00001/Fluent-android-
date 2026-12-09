@@ -138,11 +138,13 @@ private fun FluentApp(darkMode: Boolean, onDarkModeChange: (Boolean) -> Unit) {
     var selectedLevel by rememberSaveable { mutableStateOf("A1") }
     var selectedTopic by rememberSaveable { mutableStateOf<String?>(null) }
     var selectedLesson by rememberSaveable { mutableStateOf<String?>(null) }
+    var selectedConversationId by rememberSaveable { mutableStateOf<String?>(null) }
     var practiceMode by rememberSaveable { mutableStateOf(PracticeMode.GUIDED) }
     var sentenceIndex by rememberSaveable { mutableIntStateOf(0) }
 
-    BackHandler(enabled = selectedLesson != null || selectedTopic != null || selectedTab != AppTab.HOME) {
+    BackHandler(enabled = selectedConversationId != null || selectedLesson != null || selectedTopic != null || selectedTab != AppTab.HOME) {
         when {
+            selectedConversationId != null -> selectedConversationId = null
             selectedLesson != null -> selectedLesson = null
             selectedTopic != null -> selectedTopic = null
             else -> selectedTab = AppTab.HOME
@@ -171,10 +173,23 @@ private fun FluentApp(darkMode: Boolean, onDarkModeChange: (Boolean) -> Unit) {
                 onStartToday = { selectedTab = AppTab.SPEAKING },
                 onOpenLearn = { selectedTab = AppTab.LEARN }
             )
-            AppTab.SPEAKING -> SpeakingScreen(
-                Modifier.padding(padding), selectedLevel,
-                onLevelChange = { selectedLevel = it }
-            )
+            AppTab.SPEAKING -> {
+                val activeConversation = conversationScenarios.firstOrNull { it.id == selectedConversationId }
+                if (activeConversation == null) {
+                    ConversationLibraryScreen(
+                        modifier = Modifier.padding(padding),
+                        level = selectedLevel,
+                        onLevelChange = { selectedLevel = it },
+                        onOpenConversation = { selectedConversationId = it }
+                    )
+                } else {
+                    ConversationPracticeScreen(
+                        modifier = Modifier.padding(padding),
+                        scenario = activeConversation,
+                        onFinish = { selectedConversationId = null }
+                    )
+                }
+            }
             AppTab.LEARN -> {
                 if (selectedLesson != null) {
                     TenseLessonScreen(
