@@ -175,8 +175,7 @@ private fun FluentApp(darkMode: Boolean, onDarkModeChange: (Boolean) -> Unit) {
                     selectedExtraTool != null -> LearningToolScreen(selectedExtraTool!!, Modifier.padding(padding))
                     activeConversation == null -> ConversationLibraryScreen(
                         modifier = Modifier.padding(padding),
-                        onOpenConversation = { selectedConversationId = it },
-                        onOpenTool = { selectedExtraTool = it }
+                        onOpenConversation = { selectedConversationId = it }
                     )
                     else -> ConversationPracticeScreen(
                         modifier = Modifier.padding(padding),
