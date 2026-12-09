@@ -61,28 +61,28 @@ fun ConversationPracticeScreen(modifier: Modifier, scenario: ConversationScenari
     val recognizerState = remember { mutableStateOf<SpeechRecognizer?>(null) }
     val turn = scenario.turns.getOrNull(turnIndex)
     val selectedReply = turn?.replies?.getOrNull(selectedReplyIndex)
+    val ttsReference = remember { mutableStateOf<TextToSpeech?>(null) }
     val tts = remember {
-        lateinit var ttsEngine: TextToSpeech
-        ttsEngine = TextToSpeech(context, { result ->
-            if (result == TextToSpeech.SUCCESS) {
-                val englishIndia = Locale.forLanguageTag("en-IN")
-                val matchingVoice = ttsEngine.voices
+        TextToSpeech(context, { result ->
+            val engine = ttsReference.value
+            if (result == TextToSpeech.SUCCESS && engine != null) {
+                val matchingVoice = engine.voices
                     .filter { it.locale.language == "en" && it.locale.country == "IN" }
                     .maxByOrNull { it.quality }
                 if (matchingVoice != null) {
-                    ttsEngine.voice = matchingVoice
-                    ttsEngine.setSpeechRate(0.88f)
-                    ttsEngine.setPitch(1.0f)
+                    engine.voice = matchingVoice
+                    engine.setSpeechRate(0.88f)
+                    engine.setPitch(1.0f)
                     ttsReady = true
                 } else {
-                    val languageResult = ttsEngine.setLanguage(englishIndia)
+                    val languageResult = engine.setLanguage(Locale.forLanguageTag("en-IN"))
                     ttsReady = languageResult != TextToSpeech.LANG_MISSING_DATA &&
                         languageResult != TextToSpeech.LANG_NOT_SUPPORTED
                 }
             } else {
                 ttsReady = false
             }
-        }, "com.google.android.tts")
+        }, "com.google.android.tts").also { ttsReference.value = it }
     }
 
     DisposableEffect(tts) { onDispose { tts.stop(); tts.shutdown() } }
@@ -92,8 +92,8 @@ fun ConversationPracticeScreen(modifier: Modifier, scenario: ConversationScenari
 
     fun speakLine(line: String) {
         if (ttsReady) {
-            tts.language = Locale.forLanguageTag("en-IN")
-            tts.setSpeechRate(0.9f)
+            tts.setSpeechRate(0.88f)
+            tts.setPitch(1.0f)
             tts.speak(line, TextToSpeech.QUEUE_FLUSH, null, "fluent_conversation")
             status = "Speaking…"
         } else status = "English voice is not ready. Check your phone Text-to-Speech settings."
