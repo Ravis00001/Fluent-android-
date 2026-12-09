@@ -269,11 +269,13 @@ private fun TopicScreen(
 ) {
     ScreenColumn(modifier) {
         ScreenTitle(topic.removePrefix("Tenses: "), "Learn the pattern, then practise.")
-        Text("PRACTICE MODE", color = MaterialTheme.colorScheme.primary,
-            fontSize = 11.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.2.sp)
-        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            ModeButton("Guided practice", mode == PracticeMode.GUIDED, Modifier.weight(1f)) { onModeChange(PracticeMode.GUIDED) }
-            ModeButton("Free practice", mode == PracticeMode.FREE, Modifier.weight(1f)) { onModeChange(PracticeMode.FREE) }
+        if (topic != "Tenses" && !topic.startsWith("Tenses: ")) {
+            Text("PRACTICE MODE", color = MaterialTheme.colorScheme.primary,
+                fontSize = 11.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.2.sp)
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                ModeButton("Guided practice", mode == PracticeMode.GUIDED, Modifier.weight(1f)) { onModeChange(PracticeMode.GUIDED) }
+                ModeButton("Free practice", mode == PracticeMode.FREE, Modifier.weight(1f)) { onModeChange(PracticeMode.FREE) }
+            }
         }
         if (topic == "Tenses") {
             SectionHeading("Choose a tense category")
@@ -311,24 +313,27 @@ private fun TopicScreen(
                 FeatureRow("✓", it, "Understand the pattern and practise useful examples.")
             }
         }
-        SectionHeading(if (mode == PracticeMode.GUIDED) "Guided sentence practice" else "Choose a sentence")
-        if (mode == PracticeMode.GUIDED) {
-            Text("Sentence ${sentenceIndex + 1} of ${sampleSentences.size}",
-                color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 12.sp)
-            InfoCard(sampleSentences[sentenceIndex],
-                "Listen to the sentence, repeat it aloud and check the words you said.")
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                Button(onClick = {}, enabled = false, modifier = Modifier.weight(1f)) { Text("Listen") }
-                OutlinedButton(onClick = {}, enabled = false, modifier = Modifier.weight(1f)) { Text("Mic") }
+        if (topic != "Tenses" && !topic.startsWith("Tenses: ")) {
+            SectionHeading(if (mode == PracticeMode.GUIDED) "Guided sentence practice" else "Choose a sentence")
+            if (mode == PracticeMode.GUIDED) {
+                Text("Sentence ${sentenceIndex + 1} of ${sampleSentences.size}",
+                    color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 12.sp)
+                InfoCard(sampleSentences[sentenceIndex],
+                    "Listen to the sentence, repeat it aloud and check the words you said.")
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Button(onClick = {}, enabled = false, modifier = Modifier.weight(1f)) { Text("Listen") }
+                    OutlinedButton(onClick = {}, enabled = false, modifier = Modifier.weight(1f)) { Text("Mic") }
+                }
+                Button(onClick = onNext, modifier = Modifier.fillMaxWidth()) { Text("Preview next sentence") }
+            } else {
+                sampleSentences.forEachIndexed { index, sentence ->
+                    ClickableFeatureRow("◉", sentence, "Tap to select this sentence for speaking practice.") {}
+                }
             }
-            Button(onClick = onNext, modifier = Modifier.fillMaxWidth()) { Text("Preview next sentence") }
-        } else {
-            sampleSentences.forEachIndexed { index, sentence ->
-                ClickableFeatureRow("◉", sentence, "Tap to select this sentence for speaking practice.") {}
-            }
+            InfoCard("Microphone practice is not active yet",
+                "The current buttons are visual previews only. We will connect speech recognition and reliable offline support before enabling them.")
+    
         }
-        InfoCard("Microphone practice is not active yet",
-            "The current buttons are visual previews only. We will connect speech recognition and reliable offline support before enabling them.")
     }
 }
 
