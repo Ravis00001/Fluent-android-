@@ -4,7 +4,7 @@ data class ConversationReply(val text: String, val partnerResponse: String, val 
 data class ConversationTurn(val partnerPrompt: String, val replies: List<ConversationReply>)
 data class ConversationScenario(val id: String, val title: String, val partnerRole: String, val description: String, val turns: List<ConversationTurn>)
 
-val conversationScenarios = listOf(
+private val starterConversationScenarios = listOf(
     ConversationScenario("introductions", "Meeting someone", "A new acquaintance", "Introduce yourself and get to know someone.", listOf(
         ConversationTurn("Hi! I don't think we've met before. What's your name?", listOf(ConversationReply("I'm Ravi. Nice to meet you.", "Nice to meet you too, Ravi!", 1), ConversationReply("Hello! My name is Ravi. And you?", "I'm Alex. It's great to meet you.", 1), ConversationReply("Hi, I'm Ravi. I work nearby.", "Oh, that's interesting. What do you do?", 2))),
         ConversationTurn("Where are you from?", listOf(ConversationReply("I'm from Nashik.", "I've heard Nashik is a lovely city.", 2), ConversationReply("I grew up in a town near Nashik.", "Do you visit your hometown often?", 3), ConversationReply("I live in Nashik now, but I'm from Niphad.", "That's nice. Is your family there?", 3))),
@@ -67,3 +67,5 @@ val conversationScenarios = listOf(
         ConversationTurn("Thank you! Visit us again.", listOf(ConversationReply("Thank you. Have a good day!", "You too. Goodbye!", 8), ConversationReply("Sure, I'll come again.", "We look forward to seeing you.", 8), ConversationReply("Thanks. The vegetables look fresh.", "Thank you! Have a nice day.", 8)))
     ))
 )
+
+val conversationScenarios = starterConversationScenarios + expandedConversationScenarios
