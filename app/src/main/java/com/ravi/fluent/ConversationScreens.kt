@@ -66,11 +66,26 @@ fun ConversationPracticeScreen(modifier: Modifier, scenario: ConversationScenari
         TextToSpeech(context, { result ->
             val engine = ttsReference.value
             if (result == TextToSpeech.SUCCESS && engine != null) {
-                val matchingVoice = engine.voices
+                val indianEnglishVoices = engine.voices
                     .filter { it.locale.language == "en" && it.locale.country == "IN" }
+
+                // Prefer Google's female-sounding Indian English voice when voice metadata
+                // provides a recognisable name. Quality is the secondary preference.
+                val femaleIndianVoice = indianEnglishVoices
+                    .filter { voice ->
+                        val voiceDescription = (voice.name + " " + voice.locale.displayName)
+                            .lowercase(Locale.ROOT)
+                        voiceDescription.contains("female") ||
+                            voiceDescription.contains("woman") ||
+                            voiceDescription.contains("fem")
+                    }
                     .maxByOrNull { it.quality }
-                if (matchingVoice != null) {
-                    engine.voice = matchingVoice
+
+                val chosenVoice = femaleIndianVoice
+                    ?: indianEnglishVoices.maxByOrNull { it.quality }
+
+                if (chosenVoice != null) {
+                    engine.voice = chosenVoice
                     engine.setSpeechRate(0.88f)
                     engine.setPitch(1.0f)
                     ttsReady = true
