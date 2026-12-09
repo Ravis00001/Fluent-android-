@@ -265,8 +265,7 @@ private fun HomeScreen(
         Text(
             "Designed for real-life conversations.",
             color = MaterialTheme.colorScheme.onSurfaceVariant,
-            style = MaterialTheme.typography.bodySmall,
-            modifier = Modifier.align(Alignment.CenterHorizontally)
+            style = MaterialTheme.typography.bodySmall
         )
     }
 }
