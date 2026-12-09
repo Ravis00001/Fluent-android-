@@ -21,6 +21,7 @@ import android.speech.SpeechRecognizer.ERROR_SERVER
 import android.speech.SpeechRecognizer.ERROR_SPEECH_TIMEOUT
 import android.speech.SpeechRecognizer.ERROR_LANGUAGE_NOT_SUPPORTED
 import android.speech.tts.TextToSpeech
+import android.speech.tts.UtteranceProgressListener
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.setContent
@@ -531,6 +532,7 @@ private fun VoicePracticeControls(sentence: String, onAccepted: (() -> Unit)? = 
     var recognisedText by remember(sentence) { mutableStateOf("") }
     var feedback by remember(sentence) { mutableStateOf<Pair<Boolean, String>?>(null) }
     var ttsReady by remember { mutableStateOf(false) }
+    var isSpeaking by remember(sentence) { mutableStateOf(false) }
     val isListeningState = remember(sentence) { mutableStateOf(false) }
     val speechRecognizerState = remember { mutableStateOf<SpeechRecognizer?>(null) }
     val mistakeStore = remember(context) { MistakeStore(context) }
@@ -543,6 +545,20 @@ private fun VoicePracticeControls(sentence: String, onAccepted: (() -> Unit)? = 
     }
 
     DisposableEffect(textToSpeech) {
+        textToSpeech.setOnUtteranceProgressListener(object : UtteranceProgressListener() {
+            override fun onStart(utteranceId: String?) {
+                Handler(Looper.getMainLooper()).post { isSpeaking = true }
+            }
+
+            override fun onDone(utteranceId: String?) {
+                Handler(Looper.getMainLooper()).post { isSpeaking = false }
+            }
+
+            @Deprecated("Deprecated in Android")
+            override fun onError(utteranceId: String?) {
+                Handler(Looper.getMainLooper()).post { isSpeaking = false }
+            }
+        })
         onDispose {
             textToSpeech.stop()
             textToSpeech.shutdown()
@@ -588,12 +604,17 @@ private fun VoicePracticeControls(sentence: String, onAccepted: (() -> Unit)? = 
                 if (ttsReady) {
                     textToSpeech.language = Locale.forLanguageTag("en-IN")
                     textToSpeech.setSpeechRate(0.88f)
+                    isSpeaking = true
                     textToSpeech.speak(sentence, TextToSpeech.QUEUE_FLUSH, null, "fluent_sentence")
                     status = "Playing sentence…"
                 } else {
                     status = "English voice is not ready. Check your phone's Text-to-Speech settings."
                 }
             },
+            colors = ButtonDefaults.buttonColors(
+                containerColor = if (isSpeaking) Color(0xFF2E7D32) else Color.Transparent,
+                contentColor = if (isSpeaking) Color.White else MaterialTheme.colorScheme.primary
+            ),
             modifier = Modifier.weight(1f)
         ) {
             Text("🔊 Listen")
@@ -635,7 +656,8 @@ private fun VoicePracticeControls(sentence: String, onAccepted: (() -> Unit)? = 
                 }
             },
             colors = ButtonDefaults.buttonColors(
-                containerColor = if (isListeningState.value) Color(0xFFC62828) else MaterialTheme.colorScheme.primary
+                containerColor = if (isListeningState.value) Color(0xFF2E7D32) else Color.Transparent,
+                contentColor = if (isListeningState.value) Color.White else MaterialTheme.colorScheme.primary
             ),
             modifier = Modifier.weight(1f)
         ) {
