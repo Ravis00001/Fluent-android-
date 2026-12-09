@@ -30,7 +30,7 @@ fun ConversationLibraryScreen(modifier: Modifier, onOpenConversation: (String) -
     Column(modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(20.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
         Text("Everyday conversations", style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold)
         Text("Listen to the other person and answer naturally using your voice.", color = MaterialTheme.colorScheme.onSurfaceVariant)
-        Text("STARTER COLLECTION  •  8 EXCHANGES EACH", color = MaterialTheme.colorScheme.primary, style = MaterialTheme.typography.labelMedium)
+        Text("${conversationScenarios.size} REAL-LIFE SITUATIONS  •  PRACTISE AT YOUR OWN PACE", color = MaterialTheme.colorScheme.primary, style = MaterialTheme.typography.labelMedium)
         Text("Choose a conversation", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
         conversationScenarios.forEachIndexed { index, scenario ->
             Card(onClick = { onOpenConversation(scenario.id) }, border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)) {
@@ -39,6 +39,7 @@ fun ConversationLibraryScreen(modifier: Modifier, onOpenConversation: (String) -
                     Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                         Text(scenario.title, fontWeight = FontWeight.SemiBold)
                         Text(scenario.description, color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.bodySmall)
+                        Text("${scenario.turns.size} exchanges", color = MaterialTheme.colorScheme.primary, style = MaterialTheme.typography.labelSmall)
                         Text("With: " + scenario.partnerRole + " • 8 exchanges", color = MaterialTheme.colorScheme.primary, style = MaterialTheme.typography.labelSmall)
                     }
                     Text("›", style = MaterialTheme.typography.headlineMedium, color = MaterialTheme.colorScheme.primary)
