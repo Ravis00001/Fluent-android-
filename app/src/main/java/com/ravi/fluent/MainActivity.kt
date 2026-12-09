@@ -500,6 +500,7 @@ private fun VoicePracticeControls(sentence: String, onAccepted: (() -> Unit)? = 
     var recognisedText by remember(sentence) { mutableStateOf("") }
     var feedback by remember(sentence) { mutableStateOf<Pair<Boolean, String>?>(null) }
     var ttsReady by remember { mutableStateOf(false) }
+    val isListeningState = remember(sentence) { mutableStateOf(false) }
     val speechRecognizerState = remember { mutableStateOf<SpeechRecognizer?>(null) }
     val mistakeStore = remember(context) { MistakeStore(context) }
     val saveScope = rememberCoroutineScope()
@@ -532,6 +533,7 @@ private fun VoicePracticeControls(sentence: String, onAccepted: (() -> Unit)? = 
                 context = context,
                 sentence = sentence,
                 recognizerState = speechRecognizerState,
+                isListeningState = isListeningState,
                 onStatus = { status = it },
                 onTranscript = {
                     recognisedText = it
@@ -563,33 +565,48 @@ private fun VoicePracticeControls(sentence: String, onAccepted: (() -> Unit)? = 
         ) {
             Text("🔊 Listen")
         }
-        OutlinedButton(
+        Button(
             onClick = {
-                val permission = ContextCompat.checkSelfPermission(
-                    context, Manifest.permission.RECORD_AUDIO
-                )
-                if (permission == PackageManager.PERMISSION_GRANTED) {
-                    startOnDeviceRecognition(
-                        context = context,
-                        sentence = sentence,
-                        recognizerState = speechRecognizerState,
-                        onStatus = { status = it },
-                        onTranscript = {
-                            recognisedText = it
-                            val result = evaluateSentenceMatch(sentence, it)
-                            feedback = result
-                            status = if (result.first) "Sentence matched." else "Check the word differences below."
-                            if (result.first) onAccepted?.invoke()
-                            else saveScope.launch(Dispatchers.IO) { mistakeStore.saveIncorrect(sentence, it, result.second) }
-                        }
-                    )
+                if (isListeningState.value) {
+                    isListeningState.value = false
+                    status = "Stopping microphone…"
+                    try {
+                        speechRecognizerState.value?.stopListening()
+                    } catch (_: Exception) {
+                        status = "Microphone stopped. Tap Start speaking to try again."
+                    }
                 } else {
-                    permissionLauncher.launch(Manifest.permission.RECORD_AUDIO)
+                    val permission = ContextCompat.checkSelfPermission(
+                        context, Manifest.permission.RECORD_AUDIO
+                    )
+                    if (permission == PackageManager.PERMISSION_GRANTED) {
+                        isListeningState.value = true
+                        startOnDeviceRecognition(
+                            context = context,
+                            sentence = sentence,
+                            recognizerState = speechRecognizerState,
+                            isListeningState = isListeningState,
+                            onStatus = { status = it },
+                            onTranscript = {
+                                recognisedText = it
+                                val result = evaluateSentenceMatch(sentence, it)
+                                feedback = result
+                                status = if (result.first) "Sentence matched." else "Check the word differences below."
+                                if (result.first) onAccepted?.invoke()
+                                else saveScope.launch(Dispatchers.IO) { mistakeStore.saveIncorrect(sentence, it, result.second) }
+                            }
+                        )
+                    } else {
+                        permissionLauncher.launch(Manifest.permission.RECORD_AUDIO)
+                    }
                 }
             },
+            colors = ButtonDefaults.buttonColors(
+                containerColor = if (isListeningState.value) Color(0xFFC62828) else MaterialTheme.colorScheme.primary
+            ),
             modifier = Modifier.weight(1f)
         ) {
-            Text("🎙 Speak")
+            Text(if (isListeningState.value) "■ Stop speaking" else "🎙 Start speaking")
         }
     }
 
@@ -657,10 +674,12 @@ private fun startOnDeviceRecognition(
     context: android.content.Context,
     sentence: String,
     recognizerState: androidx.compose.runtime.MutableState<SpeechRecognizer?>,
+    isListeningState: androidx.compose.runtime.MutableState<Boolean>,
     onStatus: (String) -> Unit,
     onTranscript: (String) -> Unit
 ) {
     if (!SpeechRecognizer.isRecognitionAvailable(context)) {
+        isListeningState.value = false
         onStatus("No speech recognition service is available on this phone.")
         return
     }
@@ -671,12 +690,13 @@ private fun startOnDeviceRecognition(
         val recognizer = SpeechRecognizer.createSpeechRecognizer(context)
         recognizerState.value = recognizer
         recognizer.setRecognitionListener(object : RecognitionListener {
-            override fun onReadyForSpeech(params: Bundle?) { onStatus("Listening… Speak now.") }
-            override fun onBeginningOfSpeech() { onStatus("Hearing your voice…") }
+            override fun onReadyForSpeech(params: Bundle?) { isListeningState.value = true; onStatus("Listening… Speak now.") }
+            override fun onBeginningOfSpeech() { isListeningState.value = true; onStatus("Hearing your voice…") }
             override fun onRmsChanged(rmsdB: Float) {}
             override fun onBufferReceived(buffer: ByteArray?) {}
-            override fun onEndOfSpeech() { onStatus("Processing your speech…") }
+            override fun onEndOfSpeech() { isListeningState.value = false; onStatus("Processing your speech…") }
             override fun onError(error: Int) {
+                isListeningState.value = false
                 onStatus(when (error) {
                     ERROR_AUDIO -> "Audio recording error. Please try again."
                     ERROR_CLIENT -> "Recognition was cancelled. Please try again."
@@ -690,6 +710,7 @@ private fun startOnDeviceRecognition(
                 })
             }
             override fun onResults(results: Bundle?) {
+                isListeningState.value = false
                 val matches = results?.getStringArrayList(SpeechRecognizer.RESULTS_RECOGNITION)
                 val transcript = matches?.firstOrNull().orEmpty()
                 if (transcript.isNotBlank()) {
@@ -711,9 +732,10 @@ private fun startOnDeviceRecognition(
         }
         onStatus("Preparing microphone…")
         Handler(Looper.getMainLooper()).postDelayed({
-            if (recognizerState.value === recognizer) recognizer.startListening(intent)
+            if (recognizerState.value === recognizer && isListeningState.value) recognizer.startListening(intent)
         }, 350)
     } catch (exception: Exception) {
+        isListeningState.value = false
         onStatus("Could not start speech recognition: ${exception.localizedMessage ?: "unknown error"}")
     }
 }
