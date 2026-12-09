@@ -88,7 +88,7 @@ fun ConversationPracticeScreen(modifier: Modifier, scenario: ConversationScenari
                 }, modifier = Modifier.fillMaxWidth()) {
                     Text(if (selectedReply!!.nextTurn >= scenario.turns.size) "Finish conversation" else "Continue conversation  →")
                 }
-                TextButton(onClick = { selectedReply = null }) { Text("Choose a different reply") }
+                TextButton(onClick = { selectedReplyIndex = -1 }) { Text("Choose a different reply") }
             }
         }
     }
