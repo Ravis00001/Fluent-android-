@@ -480,7 +480,10 @@ private fun TenseLessonScreen(
         }
         if (mode == PracticeMode.GUIDED) {
             Text("Sentence " + (safeIndex + 1) + " of " + sentences.size, color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 12.sp)
-            InfoCard(sentences[safeIndex], "Listen to the sentence, then repeat it using the microphone.")
+            SentencePromptCard(
+                sentence = sentences[safeIndex],
+                instruction = "Listen to the sentence, then repeat it using the microphone."
+            )
             VoicePracticeControls(sentences[safeIndex], onAccepted = { autoAdvance = true })
             Button(onClick = onNext, modifier = Modifier.fillMaxWidth()) { Text("Next sentence") }
         } else {
@@ -495,6 +498,31 @@ private fun TenseLessonScreen(
     }
 }
 
+@Composable
+private fun SentencePromptCard(sentence: String, instruction: String) {
+    Card(
+        shape = RoundedCornerShape(20.dp),
+        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)
+    ) {
+        Column(
+            Modifier.fillMaxWidth().padding(20.dp),
+            verticalArrangement = Arrangement.spacedBy(14.dp)
+        ) {
+            Text(
+                sentence,
+                fontSize = 25.sp,
+                fontWeight = FontWeight.ExtraBold,
+                color = MaterialTheme.colorScheme.onSurface
+            )
+            Text(
+                instruction,
+                fontSize = 16.sp,
+                fontStyle = androidx.compose.ui.text.font.FontStyle.Italic,
+                color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.78f)
+            )
+        }
+    }
+}
 @Composable
 private fun VoicePracticeControls(sentence: String, onAccepted: (() -> Unit)? = null) {
     val context = LocalContext.current
