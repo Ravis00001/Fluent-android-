@@ -644,9 +644,27 @@ private fun triggerPracticeHaptic(context: android.content.Context, isCorrect: B
 }
 
 private fun evaluateSentenceMatch(target: String, spoken: String): Pair<Boolean, String> {
-    fun words(value: String): List<String> =
-        value.lowercase(Locale.ROOT).replace(Regex("[^\\p{L}\\p{N}']+"), " ")
-            .trim().split(Regex("\\s+")).filter { it.isNotBlank() }
+    val numberWords = mapOf(
+        "zero" to "0", "oh" to "0", "one" to "1", "two" to "2",
+        "three" to "3", "four" to "4", "five" to "5", "six" to "6",
+        "seven" to "7", "eight" to "8", "nine" to "9", "ten" to "10",
+        "eleven" to "11", "twelve" to "12", "thirteen" to "13",
+        "fourteen" to "14", "fifteen" to "15", "sixteen" to "16",
+        "seventeen" to "17", "eighteen" to "18", "nineteen" to "19",
+        "twenty" to "20", "thirty" to "30", "forty" to "40",
+        "fifty" to "50", "sixty" to "60", "seventy" to "70",
+        "eighty" to "80", "ninety" to "90"
+    )
+
+    fun words(value: String): List<String> {
+        val normalized = value.lowercase(Locale.ROOT)
+            .replace(Regex("\\b(\\d{1,2}):00\\b"), "$1")
+            .replace(Regex("[^\\p{L}\\p{N}']+"), " ")
+            .trim()
+        if (normalized.isEmpty()) return emptyList()
+        return normalized.split(Regex("\\s+")).filter { it.isNotBlank() }
+            .map { token -> numberWords[token] ?: token }
+    }
 
     val expected = words(target)
     val actual = words(spoken)
