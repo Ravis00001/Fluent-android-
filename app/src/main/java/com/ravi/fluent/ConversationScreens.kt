@@ -49,8 +49,9 @@ fun ConversationLibraryScreen(
 @Composable
 fun ConversationPracticeScreen(modifier: Modifier, scenario: ConversationScenario, onFinish: () -> Unit) {
     var turnIndex by rememberSaveable(scenario.id) { mutableIntStateOf(0) }
-    var selectedReply by rememberSaveable(scenario.id) { mutableStateOf<ConversationReply?>(null) }
+    var selectedReplyIndex by rememberSaveable(scenario.id) { mutableIntStateOf(-1) }
     val turn = scenario.turns.getOrNull(turnIndex)
+    val selectedReply = turn?.replies?.getOrNull(selectedReplyIndex)
     Column(modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(20.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
         Text(scenario.title, style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold)
         Text("You're speaking with: " + scenario.partnerRole, color = MaterialTheme.colorScheme.onSurfaceVariant)
@@ -74,7 +75,7 @@ fun ConversationPracticeScreen(modifier: Modifier, scenario: ConversationScenari
             if (selectedReply == null) {
                 Text("Choose how you would reply:", fontWeight = FontWeight.SemiBold)
                 turn.replies.forEach { reply ->
-                    OutlinedButton(onClick = { selectedReply = reply }, modifier = Modifier.fillMaxWidth()) {
+                    OutlinedButton(onClick = { selectedReplyIndex = turn.replies.indexOf(reply) }, modifier = Modifier.fillMaxWidth()) {
                         Text(reply.text, modifier = Modifier.fillMaxWidth())
                     }
                 }
@@ -90,7 +91,7 @@ fun ConversationPracticeScreen(modifier: Modifier, scenario: ConversationScenari
                 }
                 Button(onClick = {
                     turnIndex = selectedReply!!.nextTurn
-                    selectedReply = null
+                    selectedReplyIndex = -1
                 }, modifier = Modifier.fillMaxWidth()) {
                     Text(if (selectedReply!!.nextTurn >= scenario.turns.size) "Finish conversation" else "Continue conversation  →")
                 }
