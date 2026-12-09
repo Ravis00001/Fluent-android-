@@ -168,7 +168,15 @@ fun ConversationPracticeScreen(modifier: Modifier, scenario: ConversationScenari
                 }
             }
             if (selectedReply == null) {
-                Text("Your turn. Answer aloud in English.", fontWeight = FontWeight.SemiBold)
+                Text("Some ways you could reply", fontWeight = FontWeight.SemiBold)
+                Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                    turn.replies.forEach { suggestion ->
+                        Card(colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant)) {
+                            Text("•  " + suggestion.text, modifier = Modifier.fillMaxWidth().padding(12.dp), style = MaterialTheme.typography.bodyMedium)
+                        }
+                    }
+                }
+                Text("These are examples only. Don't select them. Say your own answer, or use one as inspiration.", color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.bodySmall)
                 Button(onClick = {
                     val permission = ContextCompat.checkSelfPermission(context, Manifest.permission.RECORD_AUDIO)
                     if (permission == PackageManager.PERMISSION_GRANTED) startListening()
