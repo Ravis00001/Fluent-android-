@@ -141,13 +141,17 @@ private fun FluentApp(darkMode: Boolean, onDarkModeChange: (Boolean) -> Unit) {
             )
             AppTab.LEARN -> {
                 if (selectedLesson != null) {
-                    SimplePresentLessonScreen(
+                    TenseLessonScreen(
                         modifier = Modifier.padding(padding),
+                        tense = selectedLesson!!,
                         level = selectedLevel,
                         mode = practiceMode,
                         sentenceIndex = sentenceIndex,
                         onModeChange = { practiceMode = it; sentenceIndex = 0 },
-                        onNext = { sentenceIndex = (sentenceIndex + 1) % simplePresentSentencesForLevel(selectedLevel).size }
+                        onNext = {
+                            val count = tenseSentencesForLevel(selectedLesson!!, selectedLevel).size
+                            sentenceIndex = (sentenceIndex + 1) % count
+                        }
                     )
                 } else if (selectedTopic == null) {
                     LearnScreen(Modifier.padding(padding), selectedLevel, { selectedLevel = it }) {
@@ -163,7 +167,7 @@ private fun FluentApp(darkMode: Boolean, onDarkModeChange: (Boolean) -> Unit) {
                         sentenceIndex = sentenceIndex,
                         onModeChange = { practiceMode = it; sentenceIndex = 0 },
                         onNext = { sentenceIndex = (sentenceIndex + 1) % sampleSentences.size },
-                        onOpenSimplePresent = { selectedLesson = "Simple Present Tense"; sentenceIndex = 0 }
+                        onOpenTense = { tense -> selectedLesson = tense; sentenceIndex = 0 }
                     )
                 }
             }
@@ -257,7 +261,7 @@ private fun LearnScreen(
 private fun TopicScreen(
     modifier: Modifier, topic: String, level: String, mode: PracticeMode,
     sentenceIndex: Int, onModeChange: (PracticeMode) -> Unit, onNext: () -> Unit,
-    onOpenSimplePresent: () -> Unit
+    onOpenTense: (String) -> Unit
 ) {
     ScreenColumn(modifier) {
         ScreenTitle(topic, "$level level • Learn the pattern, then practise.")
@@ -268,10 +272,18 @@ private fun TopicScreen(
             ModeButton("Free practice", mode == PracticeMode.FREE, Modifier.weight(1f)) { onModeChange(PracticeMode.FREE) }
         }
         if (topic == "Tenses") {
-            SectionHeading("Choose a tense")
-            ClickableFeatureRow("◷", "Simple Present Tense", "Affirmative • Negative • Yes/No questions • WH questions", onOpenSimplePresent)
-            ClickableFeatureRow("◷", "Past tense", "Simple past and other commonly used past forms") {}
-            ClickableFeatureRow("◷", "Future tense", "Ways to talk about plans, decisions and the future") {}
+            SectionHeading("Present tense")
+            listOf("Simple Present", "Present Continuous", "Present Perfect", "Present Perfect Continuous").forEach { name ->
+                ClickableFeatureRow("◷", name + " Tense", "Explanation, examples and level-based practice.") { onOpenTense(name + " Tense") }
+            }
+            SectionHeading("Past tense")
+            listOf("Simple Past", "Past Continuous", "Past Perfect", "Past Perfect Continuous").forEach { name ->
+                ClickableFeatureRow("◷", name + " Tense", "Explanation, examples and level-based practice.") { onOpenTense(name + " Tense") }
+            }
+            SectionHeading("Future tense")
+            listOf("Simple Future", "Future Continuous", "Future Perfect", "Future Perfect Continuous").forEach { name ->
+                ClickableFeatureRow("◷", name + " Tense", "Explanation, examples and level-based practice.") { onOpenTense(name + " Tense") }
+            }
         } else if (topic == "Vocabulary") {
             SectionHeading("Vocabulary categories")
             listOf("Verbs and verb forms", "Nouns", "Adjectives", "Adverbs", "Prepositions",
@@ -315,47 +327,96 @@ private fun topicDescription(topic: String): String = when (topic) {
 }
 
 
+private fun tenseSentencesForLevel(tense: String, level: String): List<String> {
+    if (tense == "Simple Present Tense") return simplePresentSentencesForLevel(level).take(4)
+    val levelExamples = when (level) {
+        "A1" -> listOf("I am eating now.", "I have finished my work.", "I have been waiting.", "I visited my friend.", "I was sleeping.", "I had finished my work.", "I had been waiting.", "I will call you.", "I will be working.", "I will have finished by noon.", "I will have been working for two hours.")
+        "A2" -> listOf("She is talking to her manager.", "He has already booked the tickets.", "I have been practising English for a week.", "I travelled to Mumbai last week.", "She was preparing dinner at seven.", "I had finished dinner before he arrived.", "She had been working there for a year.", "I will visit my parents tomorrow.", "I will be travelling tomorrow morning.", "I will have completed the work by Friday.", "By June, I will have been working here for a year.")
+        "B1" -> listOf("The team is testing the new machine.", "The company has introduced a new process.", "I have been working on this project since Monday.", "I completed the design before the deadline.", "The technicians were repairing the equipment.", "I had submitted the report before the manager arrived.", "The machine had been producing unusual noise.", "I will discuss the proposal with my manager.", "The engineers will be testing the equipment tomorrow.", "The team will have tested the system before delivery.", "The team will have been testing the machine for six hours.")
+        "B2" -> listOf("The department is reviewing the revised proposal.", "The new process has reduced production errors.", "The team has been investigating the issue since yesterday.", "The inspection revealed several unexpected defects.", "The technicians were calibrating the equipment when power failed.", "The organisation had completed the assessment before announcing its decision.", "The engineers had been monitoring the vibration for several hours.", "The revised strategy will improve coordination.", "The project team will be assessing the results next week.", "The contractor will have completed installation by month-end.", "The researchers will have been analysing the results for several months.")
+        "C1" -> listOf("Researchers are examining how these variables interact.", "The investigation has identified previously overlooked factors.", "The organisation has been implementing structural reforms since January.", "The inquiry exposed weaknesses in oversight procedures.", "The committee was considering alternatives when new evidence emerged.", "The board had approved the framework before objections became public.", "The institution had been experiencing financial pressure for several years.", "The findings will inform subsequent resource-allocation decisions.", "The committee will be examining the recommendations next session.", "The researchers will have completed the analysis by then.", "The institution will have been undergoing restructuring for eighteen months.")
+        else -> listOf("The analysis is reassessing assumptions underpinning the current strategy.", "The accumulated evidence has challenged foundational assumptions.", "Researchers have been scrutinising institutional incentives and individual behaviour.", "The investigation revealed inconsistencies that weakened the original hypothesis.", "Scholars were questioning the framework as contradictory evidence accumulated.", "The researchers had formulated the hypothesis before contradictory evidence emerged.", "The discipline had been debating the distinction for several decades.", "The emerging evidence will necessitate a more nuanced interpretation.", "Researchers will be examining the implications as evidence becomes available.", "The study will have evaluated the competing explanations by then.", "Scholars will have been investigating the phenomenon for several decades.")
+    }
+    val index = when (tense) {
+        "Present Continuous Tense" -> 0
+        "Present Perfect Tense" -> 1
+        "Present Perfect Continuous Tense" -> 2
+        "Simple Past Tense" -> 3
+        "Past Continuous Tense" -> 4
+        "Past Perfect Tense" -> 5
+        "Past Perfect Continuous Tense" -> 6
+        "Simple Future Tense" -> 7
+        "Future Continuous Tense" -> 8
+        "Future Perfect Tense" -> 9
+        else -> 10
+    }
+    val first = levelExamples[index]
+    val second = when (index) {
+        0 -> first.replace("I am", "She is").replace("The team is", "The department is")
+        1 -> first.replace("I have", "She has").replace("The company has", "The organisation has")
+        2 -> first.replace("I have", "She has").replace("The team has", "The department has")
+        3 -> first.replace("I ", "She ").replace("The inspection", "The review")
+        4 -> first.replace("I was", "They were").replace("The technicians were", "The engineers were")
+        5 -> first.replace("I had", "She had").replace("The board had", "The committee had")
+        6 -> first.replace("I had", "She had").replace("The engineers had", "The technicians had")
+        7 -> first.replace("I will", "She will").replace("The revised strategy", "The updated strategy")
+        8 -> first.replace("I will", "She will").replace("The project team", "The engineering team")
+        9 -> first.replace("I will have", "She will have").replace("The contractor", "The supplier")
+        else -> first.replace("The researchers", "The research team").replace("Scholars will", "Researchers will")
+    }
+    return listOf(first, second, levelExamples[(index + 1) % levelExamples.size], levelExamples[(index + 2) % levelExamples.size])
+}
+
+private fun tenseTeachingContent(tense: String): Triple<String, String, String> = when (tense) {
+    "Simple Present Tense" -> Triple("Use for habits, routines, facts and general truths.", "I / You / We / They + base verb; He / She / It + verb-s/-es.", "I work every day.\nShe works in a bank.\nI do not drink tea.\nDo you speak English?\nWhere does he work?")
+    "Present Continuous Tense" -> Triple("Use for actions happening now or around the present time.", "Subject + am / is / are + verb-ing.", "I am studying now.\nShe is cooking dinner.\nThey are not sleeping.\nAre you listening?\nWhat are they doing?")
+    "Present Perfect Tense" -> Triple("Use for past actions connected to the present, experiences or recent results.", "Subject + have / has + past participle (V3).", "I have finished my work.\nShe has visited Pune.\nWe have not eaten yet.\nHave you seen this film?\nWhat have you done?")
+    "Present Perfect Continuous Tense" -> Triple("Use for an action that started in the past and continues, or has a present result.", "Subject + have / has + been + verb-ing.", "I have been waiting for an hour.\nShe has been studying since morning.\nHe has not been sleeping well.\nHave you been working?\nHow long have they been waiting?")
+    "Simple Past Tense" -> Triple("Use for completed actions at a finished time in the past.", "Subject + past form of verb (V2). For negatives and questions, use did + base verb.", "I visited my friend.\nShe cooked dinner.\nI did not call him.\nDid you see her?\nWhere did they go?")
+    "Past Continuous Tense" -> Triple("Use for an action in progress at a particular time in the past.", "Subject + was / were + verb-ing.", "I was reading.\nThey were playing.\nShe was not sleeping.\nWere you waiting?\nWhat were you doing?")
+    "Past Perfect Tense" -> Triple("Use for an action completed before another past action or time.", "Subject + had + past participle (V3).", "I had finished before noon.\nShe had left early.\nWe had not met before.\nHad you eaten?\nWhy had he left?")
+    "Past Perfect Continuous Tense" -> Triple("Use to show how long an action had continued before a point in the past.", "Subject + had been + verb-ing.", "I had been working for hours.\nIt had been raining.\nShe had not been feeling well.\nHad they been waiting?\nHow long had you been studying?")
+    "Simple Future Tense" -> Triple("Use for predictions, promises, quick decisions and future actions.", "Subject + will + base verb. Going to is also common for plans and intentions.", "I will call you.\nShe will arrive tomorrow.\nWe will not be late.\nWill you help me?\nWhen will they come?")
+    "Future Continuous Tense" -> Triple("Use for an action that will be in progress at a particular future time.", "Subject + will be + verb-ing.", "I will be working at ten.\nThey will be travelling.\nShe will not be sleeping.\nWill you be waiting?\nWhat will you be doing?")
+    "Future Perfect Tense" -> Triple("Use for an action that will be completed before a particular future time.", "Subject + will have + past participle (V3).", "I will have finished by noon.\nShe will have arrived by then.\nWe will not have completed it.\nWill you have eaten?\nWhen will they have finished?")
+    else -> Triple("Use to emphasise the duration of an action up to a particular future time.", "Subject + will have been + verb-ing.", "I will have been working for two hours.\nShe will have been studying all day.\nThey will not have been waiting long.\nWill you have been working?\nHow long will it have been raining?")
+}
+
 @Composable
-private fun SimplePresentLessonScreen(
+private fun TenseLessonScreen(
     modifier: Modifier,
+    tense: String,
     level: String,
     mode: PracticeMode,
     sentenceIndex: Int,
     onModeChange: (PracticeMode) -> Unit,
     onNext: () -> Unit
 ) {
-    val sentences = simplePresentSentencesForLevel(level)
+    val sentences = tenseSentencesForLevel(tense, level)
+    val safeIndex = sentenceIndex.coerceIn(0, sentences.lastIndex)
+    val (usage, pattern, examples) = tenseTeachingContent(tense)
     val levelGuidance = when (level) {
-        "A1" -> "Start with short, common sentences about yourself, your family and daily life."
-        "A2" -> "Practise routines, frequency words and familiar everyday situations."
-        "B1" -> "Use the tense to describe work, habits, processes and general facts with more detail."
-        "B2" -> "Build more precise sentences and explain processes, policies and general observations."
-        "C1" -> "Practise formal, nuanced statements and explain complex ideas clearly."
-        else -> "Work with precise, academic and abstract statements while maintaining grammatical accuracy."
+        "A1" -> "Practise short, familiar sentences about daily life."
+        "A2" -> "Practise common situations, routines and simple details."
+        "B1" -> "Use this tense to describe everyday events, work and experiences."
+        "B2" -> "Build more precise sentences and explain events and processes clearly."
+        "C1" -> "Practise nuanced statements and communicate complex ideas accurately."
+        else -> "Work with precise, abstract and academic ideas while maintaining grammatical accuracy."
     }
     ScreenColumn(modifier) {
-        ScreenTitle("Simple Present Tense • $level", "Use it for habits, routines, facts and things that are generally true.")
-        InfoCard("$level practice focus", levelGuidance)
-        InfoCard("Basic pattern", "I / You / We / They + base verb\nHe / She / It + verb-s or verb-es")
-        SectionHeading("1. Affirmative sentences")
-        InfoCard("How to form it", "Use the base verb with I, you, we and they. Add -s or -es with he, she and it.\n\nI work every day.\nShe works in a bank.\nThey play cricket on Sundays.")
-        SectionHeading("2. Negative sentences")
-        InfoCard("How to form it", "Use do not (don't) with I, you, we and they. Use does not (doesn't) with he, she and it. Use the base verb after does.\n\nI don't drink tea.\nHe doesn't drive a car.")
-        SectionHeading("3. Yes/No questions")
-        InfoCard("How to form it", "Do + I/you/we/they + base verb?\nDoes + he/she/it + base verb?\n\nDo you speak English?\nDoes she live here?")
-        SectionHeading("4. WH questions")
-        InfoCard("How to form it", "WH word + do/does + subject + base verb?\n\nWhere do you work?\nWhat time does he wake up?")
-        SectionHeading("5. Everyday sentences")
-        InfoCard("Useful examples", "I usually have breakfast at home.\nMy office starts at nine.\nShe goes to work by bus.\nWe visit our family on weekends.")
+        ScreenTitle(tense + " • " + level, usage)
+        InfoCard(level + " practice focus", levelGuidance)
+        InfoCard("Basic sentence pattern", pattern)
+        SectionHeading("Examples")
+        InfoCard("Affirmative, negative and questions", examples)
         SectionHeading("Speaking practice")
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             ModeButton("Guided practice", mode == PracticeMode.GUIDED, Modifier.weight(1f)) { onModeChange(PracticeMode.GUIDED) }
             ModeButton("Free practice", mode == PracticeMode.FREE, Modifier.weight(1f)) { onModeChange(PracticeMode.FREE) }
         }
         if (mode == PracticeMode.GUIDED) {
-            Text("Sentence ${sentenceIndex + 1} of ${sentences.size}",
-                color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 12.sp)
-            InfoCard(sentences[sentenceIndex], "Read the sentence aloud. Audio playback and microphone checking will be connected in a later step.")
+            Text("Sentence " + (safeIndex + 1) + " of " + sentences.size, color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 12.sp)
+            InfoCard(sentences[safeIndex], "Read the sentence aloud. Audio playback and microphone checking will be connected in a later step.")
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 Button(onClick = {}, enabled = false, modifier = Modifier.weight(1f)) { Text("Listen") }
                 OutlinedButton(onClick = {}, enabled = false, modifier = Modifier.weight(1f)) { Text("Mic") }
@@ -363,11 +424,10 @@ private fun SimplePresentLessonScreen(
             Button(onClick = onNext, modifier = Modifier.fillMaxWidth()) { Text("Next sentence") }
         } else {
             sentences.forEachIndexed { index, sentence ->
-                InfoCard("${index + 1}. $sentence", "Choose any sentence to practise. Microphone practice will be enabled after speech recognition is implemented.")
+                InfoCard((index + 1).toString() + ". " + sentence, "Choose any sentence to practise. Microphone practice will be enabled after speech recognition is implemented.")
             }
         }
-        Text("Note: Speech-to-text can compare the words recognised by the phone. It does not, by itself, measure pronunciation accurately.",
-            color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.bodySmall)
+        Text("Note: Speech-to-text can compare the words recognised by the phone. It does not, by itself, measure pronunciation accurately.", color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.bodySmall)
     }
 }
 
