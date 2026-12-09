@@ -33,18 +33,34 @@ class MistakeStore(context: Context) : SQLiteOpenHelper(context, "fluent_learnin
 
     fun saveIncorrect(target: String, spoken: String, feedback: String) {
         val db = writableDatabase
-        db.query(
-            "mistakes", arrayOf("id"),
-            "target = ? AND spoken = ? AND corrected_at IS NULL",
-            arrayOf(target, spoken), null, null, null
-        ).use { if (it.moveToFirst()) return }
-        val values = ContentValues().apply {
-            put("target", target)
-            put("spoken", spoken)
-            put("feedback", feedback)
-            put("created_at", System.currentTimeMillis())
+        db.beginTransaction()
+        try {
+            // Keep only one record for a target sentence, regardless of how often it is repeated.
+            db.execSQL(
+                "DELETE FROM mistakes WHERE id NOT IN " +
+                    "(SELECT MIN(id) FROM mistakes GROUP BY lower(trim(target)))"
+            )
+            db.query(
+                "mistakes", arrayOf("id"),
+                "lower(trim(target)) = lower(trim(?))",
+                arrayOf(target), null, null, null
+            ).use {
+                if (it.moveToFirst()) {
+                    db.setTransactionSuccessful()
+                    return
+                }
+            }
+            val values = ContentValues().apply {
+                put("target", target)
+                put("spoken", spoken)
+                put("feedback", feedback)
+                put("created_at", System.currentTimeMillis())
+            }
+            db.insert("mistakes", null, values)
+            db.setTransactionSuccessful()
+        } finally {
+            db.endTransaction()
         }
-        db.insert("mistakes", null, values)
     }
 
     fun getActive(): List<SavedMistake> = getMistakes("corrected_at IS NULL")
@@ -52,6 +68,11 @@ class MistakeStore(context: Context) : SQLiteOpenHelper(context, "fluent_learnin
     fun getCompleted(): List<SavedMistake> = getMistakes("corrected_at IS NOT NULL")
 
     private fun getMistakes(selection: String): List<SavedMistake> {
+        // Also clean up repeated entries created by earlier app versions.
+        writableDatabase.execSQL(
+            "DELETE FROM mistakes WHERE id NOT IN " +
+                "(SELECT MIN(id) FROM mistakes GROUP BY lower(trim(target)))"
+        )
         val items = mutableListOf<SavedMistake>()
         readableDatabase.query(
             "mistakes", arrayOf("id", "target", "spoken", "feedback", "created_at"),
