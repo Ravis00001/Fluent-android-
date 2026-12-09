@@ -26,7 +26,7 @@ import androidx.core.content.ContextCompat
 import java.util.Locale
 
 @Composable
-fun ConversationLibraryScreen(modifier: Modifier, onOpenConversation: (String) -> Unit, onOpenTool: (String) -> Unit) {
+fun ConversationLibraryScreen(modifier: Modifier, onOpenConversation: (String) -> Unit) {
     Column(modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(20.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
         Text("Everyday conversations", style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold)
         Text("Listen to the other person and answer naturally using your voice.", color = MaterialTheme.colorScheme.onSurfaceVariant)
