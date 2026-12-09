@@ -245,7 +245,8 @@ private fun HomeScreen(modifier: Modifier, onStartToday: () -> Unit, onOpenLearn
                     style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold,
                     lineHeight = 31.sp)
                 Text("Build everyday English, one useful activity at a time.",
-                    color = Color.White.copy(alpha = 0.86f))
+                    color = Color.White.copy(alpha = 0.78f), fontStyle = androidx.compose.ui.text.font.FontStyle.Italic,
+                    fontSize = 13.sp)
                 Button(onClick = onStartToday, colors = ButtonDefaults.buttonColors(
                     containerColor = Color.White, contentColor = MaterialTheme.colorScheme.primary),
                     shape = RoundedCornerShape(14.dp)) {
@@ -261,8 +262,8 @@ private fun HomeScreen(modifier: Modifier, onStartToday: () -> Unit, onOpenLearn
         }
         SectionHeading("Your learning snapshot")
         InfoCard("Ready when you are", "Your completed lessons, speaking sessions and corrections will appear here.")
-        Text("Designed for practical, everyday English.", color = MaterialTheme.colorScheme.onSurfaceVariant,
-            style = MaterialTheme.typography.bodySmall)
+        Text("Designed for practical, everyday English.", color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.78f),
+            style = MaterialTheme.typography.bodySmall, fontStyle = androidx.compose.ui.text.font.FontStyle.Italic)
     }
 }
 
@@ -852,7 +853,8 @@ private fun ActionCard(modifier: Modifier, symbol: String, title: String, subtit
         Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
             Text(symbol, color = MaterialTheme.colorScheme.primary, fontSize = 24.sp, fontWeight = FontWeight.Bold)
             Text(title, fontWeight = FontWeight.Bold)
-            Text(subtitle, color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 12.sp,
+            Text(subtitle, color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.78f), fontSize = 12.sp,
+                fontStyle = androidx.compose.ui.text.font.FontStyle.Italic,
                 maxLines = 2, overflow = TextOverflow.Ellipsis)
         }
     }
@@ -884,7 +886,8 @@ private fun FeatureRowContent(symbol: String, title: String, description: String
         }
         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
             Text(title, fontWeight = FontWeight.SemiBold, color = Color(0xFF202124))
-            Text(description, color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 12.sp)
+            Text(description, color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.78f), fontSize = 12.sp,
+                fontStyle = androidx.compose.ui.text.font.FontStyle.Italic)
         }
         Text("›", color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 24.sp)
     }
@@ -901,7 +904,14 @@ private fun InfoCard(title: String, description: String, isIncorrect: Boolean = 
         colors = CardDefaults.cardColors(containerColor = cardColor)) {
         Column(Modifier.fillMaxWidth().padding(18.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             Text(title, fontWeight = FontWeight.SemiBold)
-            Text(description, color = Color(0xFF202124))
+            Text(
+                description,
+                color = if (isIncorrect || isCorrect) Color(0xFF202124)
+                    else MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.82f),
+                fontStyle = if (isIncorrect || isCorrect) androidx.compose.ui.text.font.FontStyle.Normal
+                    else androidx.compose.ui.text.font.FontStyle.Italic,
+                fontSize = if (isIncorrect || isCorrect) 16.sp else 14.sp
+            )
         }
     }
 }
@@ -915,7 +925,8 @@ private fun SectionHeading(title: String) {
 private fun ScreenTitle(title: String, subtitle: String) {
     Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
         Text(title, style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold)
-        Text(subtitle, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        Text(subtitle, color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.78f),
+            fontStyle = androidx.compose.ui.text.font.FontStyle.Italic, fontSize = 14.sp)
     }
 }
 
