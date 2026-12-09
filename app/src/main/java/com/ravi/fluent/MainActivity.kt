@@ -574,19 +574,15 @@ private fun startOnDeviceRecognition(
     onStatus: (String) -> Unit,
     onTranscript: (String) -> Unit
 ) {
-    if (Build.VERSION.SDK_INT < Build.VERSION_CODES.S) {
-        onStatus("On-device English recognition requires Android 12 or later.")
-        return
-    }
-    if (!SpeechRecognizer.isOnDeviceRecognitionAvailable(context)) {
-        onStatus("On-device speech recognition is not available on this phone. No online fallback was started.")
+    if (!SpeechRecognizer.isRecognitionAvailable(context)) {
+        onStatus("No speech recognition service is available on this phone.")
         return
     }
 
     try {
         recognizerState.value?.cancel()
         recognizerState.value?.destroy()
-        val recognizer = SpeechRecognizer.createOnDeviceSpeechRecognizer(context)
+        val recognizer = SpeechRecognizer.createSpeechRecognizer(context)
         recognizerState.value = recognizer
         recognizer.setRecognitionListener(object : RecognitionListener {
             override fun onReadyForSpeech(params: Bundle?) { onStatus("Listening… Speak now.") }
@@ -599,11 +595,11 @@ private fun startOnDeviceRecognition(
                     ERROR_AUDIO -> "Audio recording error. Please try again."
                     ERROR_CLIENT -> "Recognition was cancelled. Please try again."
                     ERROR_INSUFFICIENT_PERMISSIONS -> "Microphone permission is required."
-                    ERROR_NETWORK, ERROR_NETWORK_TIMEOUT, ERROR_SERVER -> "On-device recognition could not complete. Please try again."
+                    ERROR_NETWORK, ERROR_NETWORK_TIMEOUT, ERROR_SERVER -> "Speech recognition could not complete. Please try again."
                     ERROR_NO_MATCH -> "I couldn't recognise the sentence. Please speak clearly and try again."
                     ERROR_RECOGNIZER_BUSY -> "The microphone is busy. Please wait and try again."
                     ERROR_SPEECH_TIMEOUT -> "I didn't hear anything. Tap Speak and try again."
-                    ERROR_LANGUAGE_NOT_SUPPORTED -> "English recognition is not supported by the installed offline speech service."
+                    ERROR_LANGUAGE_NOT_SUPPORTED -> "English recognition is not supported by the selected speech service."
                     else -> "Speech recognition failed. Please try again."
                 })
             }
@@ -625,12 +621,11 @@ private fun startOnDeviceRecognition(
             putExtra(RecognizerIntent.EXTRA_LANGUAGE_MODEL, RecognizerIntent.LANGUAGE_MODEL_FREE_FORM)
             putExtra(RecognizerIntent.EXTRA_LANGUAGE, "en-IN")
             putExtra(RecognizerIntent.EXTRA_LANGUAGE_PREFERENCE, "en-IN")
-            putExtra(RecognizerIntent.EXTRA_PREFER_OFFLINE, true)
             putExtra(RecognizerIntent.EXTRA_MAX_RESULTS, 1)
         }
         recognizer.startListening(intent)
     } catch (exception: Exception) {
-        onStatus("Could not start offline speech recognition: ${exception.localizedMessage ?: "unknown error"}")
+        onStatus("Could not start speech recognition: ${exception.localizedMessage ?: "unknown error"}")
     }
 }
 
