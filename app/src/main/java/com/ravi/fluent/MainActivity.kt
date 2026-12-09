@@ -658,7 +658,7 @@ private fun evaluateSentenceMatch(target: String, spoken: String): Pair<Boolean,
 
     fun words(value: String): List<String> {
         val normalized = value.lowercase(Locale.ROOT)
-            .replace(Regex("\\b(\\d{1,2}):00\\b"), "${'
+            .replace(Regex("\\b(\\d{1,2}):00\\b")) { match -> match.groupValues[1] }
             .replace(Regex("[^\\p{L}\\p{N}']+"), " ")
             .trim()
         if (normalized.isEmpty()) return emptyList()
