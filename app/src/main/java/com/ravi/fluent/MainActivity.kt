@@ -7,6 +7,8 @@ import android.content.pm.PackageManager
 import android.os.Build
 import android.os.Handler
 import android.os.Looper
+import android.os.VibrationEffect
+import android.os.Vibrator
 import android.speech.RecognitionListener
 import android.speech.RecognizerIntent
 import android.speech.SpeechRecognizer
@@ -540,6 +542,7 @@ private fun VoicePracticeControls(sentence: String, onAccepted: (() -> Unit)? = 
                     recognisedText = it
                     val result = evaluateSentenceMatch(sentence, it)
                     feedback = result
+                    triggerPracticeHaptic(context, result.first)
                     status = if (result.first) "Sentence matched." else "Check the word differences below."
                     if (result.first) onAccepted?.invoke()
                     else saveScope.launch(Dispatchers.IO) { mistakeStore.saveIncorrect(sentence, it, result.second) }
@@ -624,6 +627,20 @@ private fun VoicePracticeControls(sentence: String, onAccepted: (() -> Unit)? = 
             isCorrect = result.first
         )
     }
+}
+
+
+private fun triggerPracticeHaptic(context: android.content.Context, isCorrect: Boolean) {
+    val vibrator = context.getSystemService(android.content.Context.VIBRATOR_SERVICE) as? Vibrator ?: return
+    if (!vibrator.hasVibrator()) return
+    val effect = if (isCorrect) {
+        // A light, positive tick for a correct answer.
+        VibrationEffect.createOneShot(45, 90)
+    } else {
+        // Two short pulses make an incorrect answer noticeable without being harsh.
+        VibrationEffect.createWaveform(longArrayOf(0, 75, 55, 115), -1)
+    }
+    vibrator.vibrate(effect)
 }
 
 private fun evaluateSentenceMatch(target: String, spoken: String): Pair<Boolean, String> {
