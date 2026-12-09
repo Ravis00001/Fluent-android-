@@ -1,5 +1,15 @@
 package com.ravi.fluent
 
+import android.Manifest
+import android.content.Intent
+import android.content.pm.PackageManager
+import android.os.Bundle
+import android.speech.RecognitionListener
+import android.speech.RecognizerIntent
+import android.speech.SpeechRecognizer
+import android.speech.tts.TextToSpeech
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
@@ -9,17 +19,17 @@ import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import androidx.core.content.ContextCompat
+import java.util.Locale
 
 @Composable
-fun ConversationLibraryScreen(
-    modifier: Modifier,
-    onOpenConversation: (String) -> Unit
-) {
+fun ConversationLibraryScreen(modifier: Modifier, onOpenConversation: (String) -> Unit) {
     Column(modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(20.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
         Text("Everyday conversations", style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold)
-        Text("Choose a situation. Your reply changes what the other person says next.", color = MaterialTheme.colorScheme.onSurfaceVariant)
+        Text("Listen to the other person and answer naturally using your voice.", color = MaterialTheme.colorScheme.onSurfaceVariant)
         Text("STARTER COLLECTION  •  8 EXCHANGES EACH", color = MaterialTheme.colorScheme.primary, style = MaterialTheme.typography.labelMedium)
         Text("Choose a conversation", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
         conversationScenarios.forEachIndexed { index, scenario ->
@@ -35,20 +45,111 @@ fun ConversationLibraryScreen(
                 }
             }
         }
-        Text("These conversations are stored in the app and work offline. More situations can be added to the library.", color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.bodySmall)
+        Text("Conversation prompts and responses are stored in the app. Speech recognition may require your phone speech service or an internet connection.", color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.bodySmall)
     }
 }
 
 @Composable
 fun ConversationPracticeScreen(modifier: Modifier, scenario: ConversationScenario, onFinish: () -> Unit) {
+    val context = LocalContext.current
     var turnIndex by rememberSaveable(scenario.id) { mutableIntStateOf(0) }
     var selectedReplyIndex by rememberSaveable(scenario.id) { mutableIntStateOf(-1) }
+    var transcript by rememberSaveable(scenario.id) { mutableStateOf("") }
+    var status by remember { mutableStateOf("Listen to the conversation partner.") }
+    var isListening by remember { mutableStateOf(false) }
+    var ttsReady by remember { mutableStateOf(false) }
+    val recognizerState = remember { mutableStateOf<SpeechRecognizer?>(null) }
     val turn = scenario.turns.getOrNull(turnIndex)
     val selectedReply = turn?.replies?.getOrNull(selectedReplyIndex)
+    val tts = remember { TextToSpeech(context) { result -> ttsReady = result == TextToSpeech.SUCCESS } }
+
+    DisposableEffect(tts) { onDispose { tts.stop(); tts.shutdown() } }
+    DisposableEffect(Unit) {
+        onDispose { recognizerState.value?.cancel(); recognizerState.value?.destroy(); recognizerState.value = null }
+    }
+
+    fun speakLine(line: String) {
+        if (ttsReady) {
+            tts.language = Locale.forLanguageTag("en-IN")
+            tts.setSpeechRate(0.9f)
+            tts.speak(line, TextToSpeech.QUEUE_FLUSH, null, "fluent_conversation")
+            status = "Speaking…"
+        } else status = "English voice is not ready. Check your phone Text-to-Speech settings."
+    }
+
+    val latestResult = rememberUpdatedState<(String) -> Unit>({ spoken ->
+        transcript = spoken
+        val index = turn?.let { chooseConversationReply(it.replies, spoken) } ?: -1
+        if (index >= 0) {
+            selectedReplyIndex = index
+            status = "Your reply was recognised. Listen to the response."
+        } else status = "I could not match that reply. Please try again."
+    })
+
+    val permissionLauncher = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
+        status = if (granted) "Microphone permission granted. Tap Speak to answer." else "Microphone permission is required."
+    }
+
+    fun startListening() {
+        if (!SpeechRecognizer.isRecognitionAvailable(context)) {
+            status = "No speech recognition service is available on this phone."
+            return
+        }
+        try {
+            recognizerState.value?.cancel()
+            recognizerState.value?.destroy()
+            val recognizer = SpeechRecognizer.createSpeechRecognizer(context)
+            recognizerState.value = recognizer
+            recognizer.setRecognitionListener(object : RecognitionListener {
+                override fun onReadyForSpeech(params: Bundle?) { isListening = true; status = "Listening… Speak now." }
+                override fun onBeginningOfSpeech() { isListening = true; status = "Hearing your voice…" }
+                override fun onRmsChanged(rmsdB: Float) {}
+                override fun onBufferReceived(buffer: ByteArray?) {}
+                override fun onEndOfSpeech() { isListening = false; status = "Processing your speech…" }
+                override fun onError(error: Int) {
+                    isListening = false
+                    status = when (error) {
+                        SpeechRecognizer.ERROR_NO_MATCH -> "I could not recognise that. Please try again."
+                        SpeechRecognizer.ERROR_SPEECH_TIMEOUT -> "I did not hear anything. Tap Speak and try again."
+                        SpeechRecognizer.ERROR_INSUFFICIENT_PERMISSIONS -> "Microphone permission is required."
+                        SpeechRecognizer.ERROR_NETWORK, SpeechRecognizer.ERROR_NETWORK_TIMEOUT, SpeechRecognizer.ERROR_SERVER -> "Speech recognition failed. Check your connection and try again."
+                        else -> "Speech recognition failed. Please try again."
+                    }
+                }
+                override fun onResults(results: Bundle?) {
+                    isListening = false
+                    val spoken = results?.getStringArrayList(SpeechRecognizer.RESULTS_RECOGNITION)?.firstOrNull().orEmpty()
+                    if (spoken.isNotBlank()) latestResult.value(spoken) else status = "No words were recognised. Please try again."
+                }
+                override fun onPartialResults(partialResults: Bundle?) {}
+                override fun onEvent(eventType: Int, params: Bundle?) {}
+            })
+            val intent = Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH).apply {
+                putExtra(RecognizerIntent.EXTRA_LANGUAGE_MODEL, RecognizerIntent.LANGUAGE_MODEL_FREE_FORM)
+                putExtra(RecognizerIntent.EXTRA_LANGUAGE, "en-IN")
+                putExtra(RecognizerIntent.EXTRA_LANGUAGE_PREFERENCE, "en-IN")
+                putExtra(RecognizerIntent.EXTRA_MAX_RESULTS, 1)
+            }
+            recognizer.startListening(intent)
+            isListening = true
+            status = "Preparing microphone…"
+        } catch (exception: Exception) {
+            isListening = false
+            status = "Could not start the microphone: " + (exception.localizedMessage ?: "unknown error")
+        }
+    }
+
+    LaunchedEffect(ttsReady, turnIndex, selectedReplyIndex) {
+        if (ttsReady && turn != null) {
+            if (selectedReply == null) speakLine(turn.partnerPrompt)
+            else speakLine(selectedReply.partnerResponse)
+        }
+    }
+
     Column(modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(20.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
         Text(scenario.title, style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold)
-        Text("You're speaking with: " + scenario.partnerRole, color = MaterialTheme.colorScheme.onSurfaceVariant)
-        LinearProgressIndicator(progress = { (turnIndex + if (selectedReply != null) 1 else 0).toFloat() / scenario.turns.size }, modifier = Modifier.fillMaxWidth())
+        Text("Conversation with: " + scenario.partnerRole, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        LinearProgressIndicator(progress = { turnIndex.toFloat() / scenario.turns.size }, modifier = Modifier.fillMaxWidth())
         if (turn == null) {
             Card {
                 Column(Modifier.padding(20.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -63,33 +164,52 @@ fun ConversationPracticeScreen(modifier: Modifier, scenario: ConversationScenari
                 Column(Modifier.fillMaxWidth().padding(18.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     Text(scenario.partnerRole, style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSecondaryContainer)
                     Text(turn.partnerPrompt, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Medium)
+                    OutlinedButton(onClick = { speakLine(turn.partnerPrompt) }) { Text("Replay question  🔊") }
                 }
             }
             if (selectedReply == null) {
-                Text("Choose how you would reply:", fontWeight = FontWeight.SemiBold)
-                turn.replies.forEach { reply ->
-                    OutlinedButton(onClick = { selectedReplyIndex = turn.replies.indexOf(reply) }, modifier = Modifier.fillMaxWidth()) {
-                        Text(reply.text, modifier = Modifier.fillMaxWidth())
-                    }
+                Text("Your turn. Answer aloud in English.", fontWeight = FontWeight.SemiBold)
+                Button(onClick = {
+                    val permission = ContextCompat.checkSelfPermission(context, Manifest.permission.RECORD_AUDIO)
+                    if (permission == PackageManager.PERMISSION_GRANTED) startListening()
+                    else permissionLauncher.launch(Manifest.permission.RECORD_AUDIO)
+                }, modifier = Modifier.fillMaxWidth(), enabled = !isListening) {
+                    Text(if (isListening) "Listening…" else "🎙 Speak your reply")
                 }
-                Text("Each reply leads to its own response and can change the next question.", color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.bodySmall)
             } else {
                 Card(colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant)) {
                     Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                        Text("YOU", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.primary)
-                        Text(selectedReply!!.text, fontWeight = FontWeight.Medium)
+                        Text("YOU SAID", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.primary)
+                        Text(transcript, fontWeight = FontWeight.Medium)
                         Text(scenario.partnerRole.uppercase(), style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.primary)
-                        Text(selectedReply!!.partnerResponse, style = MaterialTheme.typography.bodyLarge)
+                        Text(selectedReply.partnerResponse, style = MaterialTheme.typography.bodyLarge)
+                        OutlinedButton(onClick = { speakLine(selectedReply.partnerResponse) }) { Text("Replay response  🔊") }
                     }
                 }
                 Button(onClick = {
-                    turnIndex = selectedReply!!.nextTurn
+                    turnIndex = selectedReply.nextTurn
                     selectedReplyIndex = -1
+                    transcript = ""
                 }, modifier = Modifier.fillMaxWidth()) {
-                    Text(if (selectedReply!!.nextTurn >= scenario.turns.size) "Finish conversation" else "Continue conversation  →")
+                    Text(if (selectedReply.nextTurn >= scenario.turns.size) "Finish conversation" else "Continue")
                 }
-                TextButton(onClick = { selectedReplyIndex = -1 }) { Text("Choose a different reply") }
+                TextButton(onClick = { selectedReplyIndex = -1; transcript = ""; status = "Try saying your reply again." }) { Text("Try again") }
             }
         }
+        Text(status, color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.bodySmall)
     }
+}
+
+private fun chooseConversationReply(replies: List<ConversationReply>, spoken: String): Int {
+    val stopWords = setOf("a", "an", "the", "is", "am", "are", "i", "you", "to", "of", "and", "please", "would", "like", "can", "could", "my", "we", "it")
+    val spokenWords = spoken.lowercase(Locale.ROOT).split(Regex("[^a-z0-9]+")).filter { it.length > 1 && it !in stopWords }.toSet()
+    if (spokenWords.isEmpty()) return 0
+    var bestIndex = 0
+    var bestScore = -1
+    replies.forEachIndexed { index, reply ->
+        val replyWords = reply.text.lowercase(Locale.ROOT).split(Regex("[^a-z0-9]+")).filter { it.length > 1 && it !in stopWords }.toSet()
+        val score = spokenWords.intersect(replyWords).size
+        if (score > bestScore) { bestScore = score; bestIndex = index }
+    }
+    return bestIndex
 }
