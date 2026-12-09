@@ -186,4 +186,4 @@ private val conversationFollowUps = mapOf(
     "emergency" to listOf(listOf("All right. Let's take it one step at a time.", "Thanks for explaining. I'll help you with that.", "That makes sense. Let's check the available options."), listOf("All right. Let's take it one step at a time.", "Thanks for explaining. I'll help you with that.", "That makes sense. Let's check the available options."), listOf("All right. Let's take it one step at a time.", "Thanks for explaining. I'll help you with that.", "That makes sense. Let's check the available options."), listOf("All right. Let's take it one step at a time.", "Thanks for explaining. I'll help you with that.", "That makes sense. Let's check the available options."))
 )
 
-val additionalConversationScenarios = conversationSeeds.map(::createAdditionalScenario)
+val additionalConversationScenarios = conversationSeeds.take(109).map(::createAdditionalScenario)
