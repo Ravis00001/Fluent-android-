@@ -196,8 +196,7 @@ private fun HomeScreen(
                     letterSpacing = 1.4.sp
                 )
                 Text(
-                    "A little practice.
-A more natural you.",
+                    "A little practice.\nA more natural you.",
                     color = Color.White,
                     style = MaterialTheme.typography.headlineSmall,
                     fontWeight = FontWeight.Bold,
