@@ -565,7 +565,13 @@ private fun VoicePracticeControls(sentence: String, onAccepted: (() -> Unit)? = 
                         sentence = sentence,
                         recognizerState = speechRecognizerState,
                         onStatus = { status = it },
-                        onTranscript = { recognisedText = it }
+                        onTranscript = {
+                            recognisedText = it
+                            val result = evaluateSentenceMatch(sentence, it)
+                            feedback = result
+                            status = if (result.first) "Sentence matched." else "Check the word differences below."
+                            if (result.first) onAccepted?.invoke()
+                        }
                     )
                 } else {
                     permissionLauncher.launch(Manifest.permission.RECORD_AUDIO)
@@ -621,18 +627,18 @@ private fun evaluateSentenceMatch(target: String, spoken: String): Pair<Boolean,
             dp[i][j] == dp[i - 1][j - 1]) {
             i--; j--
         } else if (i > 0 && j > 0 && dp[i][j] == dp[i - 1][j - 1] + 1) {
-            differences.add("You said '\${actual[j - 1]}'; expected '\${expected[i - 1]}'.")
+            differences.add("You said '${actual[j - 1]}'; expected '${expected[i - 1]}'.")
             i--; j--
         } else if (i > 0 && dp[i][j] == dp[i - 1][j] + 1) {
-            differences.add("Missing word: '\${expected[i - 1]}'.")
+            differences.add("Missing word: '${expected[i - 1]}'.")
             i--
         } else {
-            differences.add("Extra word: '\${actual[j - 1]}'.")
+            differences.add("Extra word: '${actual[j - 1]}'.")
             j--
         }
     }
     val detail = differences.asReversed().joinToString("\n")
-    return false to "\$detail\n\nTarget: \$target"
+    return false to "$detail\n\nTarget: $target"
 }
 
 private fun startOnDeviceRecognition(
@@ -676,7 +682,7 @@ private fun startOnDeviceRecognition(
                 val transcript = matches?.firstOrNull().orEmpty()
                 if (transcript.isNotBlank()) {
                     onTranscript(transcript)
-                    onStatus("Speech recognised. Compare it with the sentence above.")
+
                 } else {
                     onStatus("No words were recognised. Please try again.")
                 }
