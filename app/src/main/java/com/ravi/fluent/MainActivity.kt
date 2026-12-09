@@ -5,6 +5,8 @@ import android.Manifest
 import android.content.Intent
 import android.content.pm.PackageManager
 import android.os.Build
+import android.os.Handler
+import android.os.Looper
 import android.speech.RecognitionListener
 import android.speech.RecognizerIntent
 import android.speech.SpeechRecognizer
@@ -591,7 +593,9 @@ private fun VoicePracticeControls(sentence: String, onAccepted: (() -> Unit)? = 
     feedback?.let { result ->
         InfoCard(
             if (result.first) "Correct! Well done." else "Not an exact match",
-            result.second
+            result.second,
+            isIncorrect = !result.first,
+            isCorrect = result.first
         )
     }
 }
@@ -697,7 +701,10 @@ private fun startOnDeviceRecognition(
             putExtra(RecognizerIntent.EXTRA_LANGUAGE_PREFERENCE, "en-IN")
             putExtra(RecognizerIntent.EXTRA_MAX_RESULTS, 1)
         }
-        recognizer.startListening(intent)
+        onStatus("Preparing microphone…")
+        Handler(Looper.getMainLooper()).postDelayed({
+            if (recognizerState.value === recognizer) recognizer.startListening(intent)
+        }, 350)
     } catch (exception: Exception) {
         onStatus("Could not start speech recognition: ${exception.localizedMessage ?: "unknown error"}")
     }
@@ -772,7 +779,7 @@ private fun FeatureRowContent(symbol: String, title: String, description: String
             Text(symbol, color = MaterialTheme.colorScheme.primary, fontWeight = FontWeight.Bold, fontSize = 18.sp)
         }
         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-            Text(title, fontWeight = FontWeight.SemiBold)
+            Text(title, fontWeight = FontWeight.SemiBold, color = Color(0xFF202124))
             Text(description, color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 12.sp)
         }
         Text("›", color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 24.sp)
@@ -780,12 +787,17 @@ private fun FeatureRowContent(symbol: String, title: String, description: String
 }
 
 @Composable
-private fun InfoCard(title: String, description: String) {
+private fun InfoCard(title: String, description: String, isIncorrect: Boolean = false, isCorrect: Boolean = false) {
+    val cardColor = when {
+        isIncorrect -> Color(0xFFFFE4E1)
+        isCorrect -> Color(0xFFE2F3E7)
+        else -> MaterialTheme.colorScheme.surface
+    }
     Card(shape = RoundedCornerShape(20.dp),
-        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)) {
+        colors = CardDefaults.cardColors(containerColor = cardColor)) {
         Column(Modifier.fillMaxWidth().padding(18.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             Text(title, fontWeight = FontWeight.SemiBold)
-            Text(description, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            Text(description, color = Color(0xFF202124))
         }
     }
 }
