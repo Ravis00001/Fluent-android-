@@ -7,8 +7,6 @@ import android.content.pm.PackageManager
 import android.os.Build
 import android.os.Handler
 import android.os.Looper
-import android.os.VibrationEffect
-import android.os.Vibrator
 import android.speech.RecognitionListener
 import android.speech.RecognizerIntent
 import android.speech.SpeechRecognizer
@@ -71,6 +69,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalHapticFeedback
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -498,6 +498,7 @@ private fun TenseLessonScreen(
 @Composable
 private fun VoicePracticeControls(sentence: String, onAccepted: (() -> Unit)? = null) {
     val context = LocalContext.current
+    val hapticFeedback = LocalHapticFeedback.current
     var status by remember(sentence) { mutableStateOf("Ready") }
     var recognisedText by remember(sentence) { mutableStateOf("") }
     var feedback by remember(sentence) { mutableStateOf<Pair<Boolean, String>?>(null) }
@@ -542,7 +543,7 @@ private fun VoicePracticeControls(sentence: String, onAccepted: (() -> Unit)? = 
                     recognisedText = it
                     val result = evaluateSentenceMatch(sentence, it)
                     feedback = result
-                    triggerPracticeHaptic(context, result.first)
+                    hapticFeedback.performHapticFeedback(if (result.first) HapticFeedbackType.Confirm else HapticFeedbackType.LongPress)
                     status = if (result.first) "Sentence matched." else "Check the word differences below."
                     if (result.first) onAccepted?.invoke()
                     else saveScope.launch(Dispatchers.IO) { mistakeStore.saveIncorrect(sentence, it, result.second) }
@@ -629,19 +630,6 @@ private fun VoicePracticeControls(sentence: String, onAccepted: (() -> Unit)? = 
     }
 }
 
-
-private fun triggerPracticeHaptic(context: android.content.Context, isCorrect: Boolean) {
-    val vibrator = context.getSystemService(android.content.Context.VIBRATOR_SERVICE) as? Vibrator ?: return
-    if (!vibrator.hasVibrator()) return
-    val effect = if (isCorrect) {
-        // A light, positive tick for a correct answer.
-        VibrationEffect.createOneShot(45, 90)
-    } else {
-        // Two short pulses make an incorrect answer noticeable without being harsh.
-        VibrationEffect.createWaveform(longArrayOf(0, 75, 55, 115), -1)
-    }
-    vibrator.vibrate(effect)
-}
 
 private fun evaluateSentenceMatch(target: String, spoken: String): Pair<Boolean, String> {
     val numberWords = mapOf(
@@ -987,51 +975,4 @@ private fun SettingsScreen(modifier: Modifier, darkMode: Boolean, onDarkModeChan
         FeatureRow("↓", "Offline content", "Manage downloaded lessons and audio.")
         FeatureRow("ⓘ", "About Fluent", "Everyday English practice, designed to work offline.")
     }
-}
- }1")
-            .replace(Regex("[^\\p{L}\\p{N}']+"), " ")
-            .trim()
-        if (normalized.isEmpty()) return emptyList()
-        return normalized.split(Regex("\\s+")).filter { it.isNotBlank() }
-            .map { token -> numberWords[token] ?: token }
-    }
-
-    val expected = words(target)
-    val actual = words(spoken)
-    if (expected == actual) return true to "You said the sentence correctly."
-
-    val dp = Array(expected.size + 1) { IntArray(actual.size + 1) }
-    for (i in 0..expected.size) dp[i][0] = i
-    for (j in 0..actual.size) dp[0][j] = j
-    for (i in 1..expected.size) {
-        for (j in 1..actual.size) {
-            val cost = if (expected[i - 1] == actual[j - 1]) 0 else 1
-            dp[i][j] = minOf(
-                dp[i - 1][j] + 1,
-                dp[i][j - 1] + 1,
-                dp[i - 1][j - 1] + cost
-            )
-        }
-    }
-
-    val differences = mutableListOf<String>()
-    var i = expected.size
-    var j = actual.size
-    while (i > 0 || j > 0) {
-        if (i > 0 && j > 0 && expected[i - 1] == actual[j - 1] &&
-            dp[i][j] == dp[i - 1][j - 1]) {
-            i--; j--
-        } else if (i > 0 && j > 0 && dp[i][j] == dp[i - 1][j - 1] + 1) {
-            differences.add("You said '${actual[j - 1]}'; expected '${expected[i - 1]}'.")
-            i--; j--
-        } else if (i > 0 && dp[i][j] == dp[i - 1][j] + 1) {
-            differences.add("Missing word: '${expected[i - 1]}'.")
-            i--
-        } else {
-            differences.add("Extra word: '${actual[j - 1]}'.")
-            j--
-        }
-    }
-    val detail = differences.asReversed().joinToString("\n")
-    return false to "$detail\n\nTarget: $target"
 }
