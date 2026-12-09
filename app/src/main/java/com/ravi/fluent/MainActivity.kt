@@ -85,8 +85,11 @@ import kotlinx.coroutines.withContext
 import com.ravi.fluent.ui.theme.FluentTheme
 
 private enum class AppTab(val label: String, val symbol: String) {
-    SPEAKING("Everyday", "◖"), TENSES("Tenses", "◷"), LEARN("Learn", "▤")
+    SPEAKING("Everyday", "◖"), TENSES("Tenses", "◷"), LEARN("Learn", "▤"),
+    HOME("Home", "⌂"), PROGRESS("Progress", "↗"), SETTINGS("Settings", "⚙")
 }
+
+private val visibleTabs = listOf(AppTab.SPEAKING, AppTab.TENSES, AppTab.LEARN)
 
 private enum class PracticeMode { GUIDED, FREE }
 
@@ -157,7 +160,7 @@ private fun FluentApp(darkMode: Boolean, onDarkModeChange: (Boolean) -> Unit) {
         containerColor = MaterialTheme.colorScheme.background,
         bottomBar = {
             NavigationBar(containerColor = MaterialTheme.colorScheme.surface, tonalElevation = 4.dp) {
-                AppTab.entries.forEach { tab ->
+                visibleTabs.forEach { tab ->
                     NavigationBarItem(
                         selected = selectedTab == tab,
                         onClick = { selectedTab = tab; selectedTopic = null; selectedLesson = null; selectedExtraTool = null; selectedConversationId = null },
@@ -254,6 +257,13 @@ private fun FluentApp(darkMode: Boolean, onDarkModeChange: (Boolean) -> Unit) {
                         }
                     )
                 }
+            }
+            AppTab.HOME, AppTab.PROGRESS, AppTab.SETTINGS -> {
+                selectedTab = AppTab.SPEAKING
+                ConversationLibraryScreen(
+                    modifier = Modifier.padding(padding),
+                    onOpenConversation = { selectedConversationId = it }
+                )
             }
         }
     }
