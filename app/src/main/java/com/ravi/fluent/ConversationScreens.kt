@@ -211,5 +211,5 @@ private fun chooseConversationReply(replies: List<ConversationReply>, spoken: St
         val score = spokenWords.intersect(replyWords).size
         if (score > bestScore) { bestScore = score; bestIndex = index }
     }
-    return bestIndex
+    return if (bestScore > 0) bestIndex else -1
 }
