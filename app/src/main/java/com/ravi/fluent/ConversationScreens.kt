@@ -61,7 +61,29 @@ fun ConversationPracticeScreen(modifier: Modifier, scenario: ConversationScenari
     val recognizerState = remember { mutableStateOf<SpeechRecognizer?>(null) }
     val turn = scenario.turns.getOrNull(turnIndex)
     val selectedReply = turn?.replies?.getOrNull(selectedReplyIndex)
-    val tts = remember { TextToSpeech(context) { result -> ttsReady = result == TextToSpeech.SUCCESS } }
+    val tts = remember {
+        lateinit var ttsEngine: TextToSpeech
+        ttsEngine = TextToSpeech(context, { result ->
+            if (result == TextToSpeech.SUCCESS) {
+                val englishIndia = Locale.forLanguageTag("en-IN")
+                val matchingVoice = ttsEngine.voices
+                    .filter { it.locale.language == "en" && it.locale.country == "IN" }
+                    .maxByOrNull { it.quality }
+                if (matchingVoice != null) {
+                    ttsEngine.voice = matchingVoice
+                    ttsEngine.setSpeechRate(0.88f)
+                    ttsEngine.setPitch(1.0f)
+                    ttsReady = true
+                } else {
+                    val languageResult = ttsEngine.setLanguage(englishIndia)
+                    ttsReady = languageResult != TextToSpeech.LANG_MISSING_DATA &&
+                        languageResult != TextToSpeech.LANG_NOT_SUPPORTED
+                }
+            } else {
+                ttsReady = false
+            }
+        }, "com.google.android.tts")
+    }
 
     DisposableEffect(tts) { onDispose { tts.stop(); tts.shutdown() } }
     DisposableEffect(Unit) {
