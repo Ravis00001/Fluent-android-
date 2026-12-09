@@ -178,8 +178,6 @@ private fun FluentApp(darkMode: Boolean, onDarkModeChange: (Boolean) -> Unit) {
                 if (activeConversation == null) {
                     ConversationLibraryScreen(
                         modifier = Modifier.padding(padding),
-                        level = selectedLevel,
-                        onLevelChange = { selectedLevel = it },
                         onOpenConversation = { selectedConversationId = it }
                     )
                 } else {
