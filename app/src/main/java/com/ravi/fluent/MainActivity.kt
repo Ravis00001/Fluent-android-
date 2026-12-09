@@ -218,7 +218,9 @@ private fun FluentApp(darkMode: Boolean, onDarkModeChange: (Boolean) -> Unit) {
                 }
             }
             AppTab.LEARN -> {
-                if (selectedLesson != null) {
+                if (selectedExtraTool != null) {
+                    LearningToolScreen(selectedExtraTool!!, Modifier.padding(padding))
+                } else if (selectedLesson != null) {
                     TenseLessonScreen(
                         modifier = Modifier.padding(padding),
                         tense = selectedLesson!!,
@@ -233,7 +235,7 @@ private fun FluentApp(darkMode: Boolean, onDarkModeChange: (Boolean) -> Unit) {
                         }
                     )
                 } else if (selectedTopic == null) {
-                    LearnScreen(Modifier.padding(padding)) {
+                    LearnScreen(Modifier.padding(padding), onOpenTool = { selectedExtraTool = it }) {
                         selectedTopic = it
                         sentenceIndex = 0
                     }
@@ -324,6 +326,7 @@ private fun SpeakingScreen(modifier: Modifier, level: String, onLevelChange: (St
 @Composable
 private fun LearnScreen(
     modifier: Modifier,
+    onOpenTool: (String) -> Unit,
     onTopicClick: (String) -> Unit
 ) {
     ScreenColumn(modifier) {
@@ -335,6 +338,8 @@ private fun LearnScreen(
         }
         InfoCard("Learn and speak",
             "Every topic is designed to include simple explanations, useful examples and both guided and free speaking practice.")
+        Spacer(Modifier.height(8.dp))
+        LearningToolsScreen(onOpenTool = onOpenTool)
     }
 }
 
