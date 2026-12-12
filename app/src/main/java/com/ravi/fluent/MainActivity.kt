@@ -120,11 +120,14 @@ private fun FluentHome(dark: Boolean, onDarkChange: (Boolean) -> Unit) {
    Text("Speak naturally. Practise daily.", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
   } }, actions = { Text(if (dark) "☾" else "☀", modifier = Modifier.padding(end = 5.dp)); Switch(dark, onDarkChange, modifier = Modifier.padding(end = 10.dp)) }) },
   bottomBar = { NavigationBar(containerColor = MaterialTheme.colorScheme.surface) { MainTab.entries.forEach { item ->
-   NavigationBarItem(selected = tab == item, onClick = { tab = item; category = null; query = "" }, colors = NavigationBarItemDefaults.colors(indicatorColor = MaterialTheme.colorScheme.primaryContainer, selectedIconColor = MaterialTheme.colorScheme.primary, selectedTextColor = MaterialTheme.colorScheme.primary, unselectedIconColor = MaterialTheme.colorScheme.onSurfaceVariant, unselectedTextColor = MaterialTheme.colorScheme.onSurfaceVariant),
+   NavigationBarItem(selected = tab == item, onClick = { tab = item; category = null; selectedSubtopic = null; practiceScenarioId = null; query = "" }, colors = NavigationBarItemDefaults.colors(indicatorColor = MaterialTheme.colorScheme.primaryContainer, selectedIconColor = MaterialTheme.colorScheme.primary, selectedTextColor = MaterialTheme.colorScheme.primary, unselectedIconColor = MaterialTheme.colorScheme.onSurfaceVariant, unselectedTextColor = MaterialTheme.colorScheme.onSurfaceVariant),
     icon = { Text(item.mark, fontWeight = FontWeight.SemiBold) }, label = { Text(item.label, maxLines = 1) })
   } } }
  ) { insets ->
-  Column(Modifier.fillMaxSize().padding(insets).padding(horizontal = 16.dp, vertical = 10.dp), verticalArrangement = Arrangement.spacedBy(11.dp)) {
+  if (practiceScenarioId != null) {
+   val scenario = officeWorkplaceDialogues.firstOrNull { it.id == practiceScenarioId }
+   if (scenario != null) ConversationPracticeScreen(Modifier.fillMaxSize().padding(insets), scenario) { practiceScenarioId = null }
+  } else Column(Modifier.fillMaxSize().padding(insets).padding(horizontal = 16.dp, vertical = 10.dp), verticalArrangement = Arrangement.spacedBy(11.dp)) {
    if (category != null) {
     Text("‹  " + tab.label + "   /   " + category, color = MaterialTheme.colorScheme.primary,
      fontWeight = FontWeight.SemiBold, modifier = Modifier.clickable { category = null }.padding(vertical = 3.dp))
