@@ -112,12 +112,13 @@ private fun FluentHome(dark: Boolean, onDarkChange: (Boolean) -> Unit) {
   }
  }.distinct()
  Scaffold(
-  topBar = { TopAppBar(title = { Column {
+  containerColor = MaterialTheme.colorScheme.background,
+  topBar = { TopAppBar(colors = TopAppBarDefaults.topAppBarColors(containerColor = MaterialTheme.colorScheme.surface), title = { Column {
    Text("FLUENT", fontWeight = FontWeight.Bold, letterSpacing = 2.sp)
    Text("Speak naturally. Practise daily.", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
   } }, actions = { Text(if (dark) "☾" else "☀", modifier = Modifier.padding(end = 5.dp)); Switch(dark, onDarkChange, modifier = Modifier.padding(end = 10.dp)) }) },
-  bottomBar = { NavigationBar { MainTab.entries.forEach { item ->
-   NavigationBarItem(selected = tab == item, onClick = { tab = item; category = null; query = "" },
+  bottomBar = { NavigationBar(containerColor = MaterialTheme.colorScheme.surface) { MainTab.entries.forEach { item ->
+   NavigationBarItem(selected = tab == item, onClick = { tab = item; category = null; query = "" }, colors = NavigationBarItemDefaults.colors(indicatorColor = MaterialTheme.colorScheme.primaryContainer, selectedIconColor = MaterialTheme.colorScheme.primary, selectedTextColor = MaterialTheme.colorScheme.primary, unselectedIconColor = MaterialTheme.colorScheme.onSurfaceVariant, unselectedTextColor = MaterialTheme.colorScheme.onSurfaceVariant),
     icon = { Text(item.mark, fontWeight = FontWeight.SemiBold) }, label = { Text(item.label, maxLines = 1) })
   } } }
  ) { insets ->
@@ -158,7 +159,7 @@ private fun FluentHome(dark: Boolean, onDarkChange: (Boolean) -> Unit) {
      LazyColumn(verticalArrangement = Arrangement.spacedBy(8.dp)) {
       items(list) { item ->
        val key = tab.name + ":" + item.name
-       Card(Modifier.fillMaxWidth().clickable { category = item.name }, shape = RoundedCornerShape(15.dp)) {
+       Card(Modifier.fillMaxWidth().clickable { category = item.name }, shape = RoundedCornerShape(15.dp), colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)) {
         Row(Modifier.fillMaxWidth().padding(14.dp), verticalAlignment = Alignment.CenterVertically) {
          Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
           Text(item.name, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
@@ -179,7 +180,7 @@ private fun FluentHome(dark: Boolean, onDarkChange: (Boolean) -> Unit) {
 
 @Composable
 private fun Tile(title: String, subtitle: String, saved: Boolean, onSave: () -> Unit, onClick: () -> Unit) {
- Card(Modifier.fillMaxWidth().clickable(onClick = onClick), shape = RoundedCornerShape(14.dp)) {
+ Card(Modifier.fillMaxWidth().clickable(onClick = onClick), shape = RoundedCornerShape(14.dp), colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)) {
   Row(Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 13.dp), verticalAlignment = Alignment.CenterVertically) {
    Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
     Text(title, fontWeight = FontWeight.Medium)
