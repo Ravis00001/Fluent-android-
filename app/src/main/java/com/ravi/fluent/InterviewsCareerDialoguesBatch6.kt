@@ -4,7 +4,7 @@ private fun interviewCareerBatch6(id: String, title: String, category: String, r
     val lines = rawLines.split("|")
     require(lines.size >= 8 && lines.size <= 10) { "Each dialogue must contain eight to ten speaker lines." }
     val turns = lines.chunked(2).mapIndexed { index, pair ->
-        ConversationTurn(pair[0], listOf(ConversationReply(pair[1], "", index + 1)))
+        ConversationTurn(pair[0], listOf(ConversationReply(pair.getOrElse(1) { "" }, "", index + 1)))
     }
     return ConversationScenario(id, title, role, "Interviews & career • $category", turns)
 }
