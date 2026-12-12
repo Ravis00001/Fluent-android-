@@ -1,1056 +1,200 @@
 package com.ravi.fluent
 
 import android.os.Bundle
-import android.Manifest
-import android.content.Intent
-import android.content.pm.PackageManager
-import android.os.Build
-import android.os.Handler
-import android.os.Looper
-import android.speech.RecognitionListener
-import android.speech.RecognizerIntent
-import android.speech.SpeechRecognizer
-import android.speech.SpeechRecognizer.ERROR_AUDIO
-import android.speech.SpeechRecognizer.ERROR_CLIENT
-import android.speech.SpeechRecognizer.ERROR_INSUFFICIENT_PERMISSIONS
-import android.speech.SpeechRecognizer.ERROR_NETWORK
-import android.speech.SpeechRecognizer.ERROR_NETWORK_TIMEOUT
-import android.speech.SpeechRecognizer.ERROR_NO_MATCH
-import android.speech.SpeechRecognizer.ERROR_RECOGNIZER_BUSY
-import android.speech.SpeechRecognizer.ERROR_SERVER
-import android.speech.SpeechRecognizer.ERROR_SPEECH_TIMEOUT
-import android.speech.SpeechRecognizer.ERROR_LANGUAGE_NOT_SUPPORTED
-import android.speech.tts.TextToSpeech
-import android.speech.tts.UtteranceProgressListener
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.setContent
-import androidx.activity.compose.rememberLauncherForActivityResult
-import androidx.activity.result.contract.ActivityResultContracts
 import androidx.activity.enableEdgeToEdge
-import androidx.compose.foundation.background
-import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.Button
-import androidx.compose.material3.ButtonDefaults
-import androidx.compose.material3.Card
-import androidx.compose.material3.CardDefaults
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.NavigationBar
-import androidx.compose.material3.NavigationBarItem
-import androidx.compose.material3.OutlinedButton
-import androidx.compose.material3.Scaffold
-import androidx.compose.material3.Switch
-import androidx.compose.material3.Text
-import androidx.compose.runtime.Composable
-import androidx.compose.runtime.DisposableEffect
-import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberCoroutineScope
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableIntStateOf
-import androidx.compose.runtime.mutableStateOf
+import androidx.compose.material3.*
+import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.platform.LocalHapticFeedback
-import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import androidx.core.content.ContextCompat
-import java.util.Locale
-import kotlinx.coroutines.delay
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.launch
-import kotlinx.coroutines.withContext
 import com.ravi.fluent.ui.theme.FluentTheme
 
-private enum class AppTab(val label: String, val symbol: String) {
-    SPEAKING("Everyday", "◖"), TENSES("Tenses", "◷"), LEARN("Learn", "▤"),
-    HOME("Home", "⌂"), PROGRESS("Progress", "↗"), SETTINGS("Settings", "⚙")
+private enum class MainTab(val label: String, val mark: String) {
+    CONVERSATIONS("Conversations", "◉"), SENTENCES("Sentences", "≡"), WORDS("Words", "Aa")
 }
+private data class Topic(val name: String, val description: String, val subtopics: List<String>)
+private fun topic(name: String, description: String, vararg subs: String) = Topic(name, description, subs.toList())
 
-private val visibleTabs = listOf(AppTab.SPEAKING, AppTab.TENSES, AppTab.LEARN)
-
-private enum class PracticeMode { GUIDED, FREE }
-
-private val cefrLevels = listOf("A1", "A2", "B1", "B2", "C1", "C2")
-
-private val learningTopics = listOf(
-    "Sentence structure" to "Subject, verb, object and basic sentence patterns",
-    "Tenses" to "Present, past and future with everyday examples",
-    "Sentence types" to "Simple, compound, complex, conditional and imperative",
-    "Practical patterns" to "Can, could, should, would, have to, used to and more",
-    "Vocabulary" to "Verbs, nouns, adjectives, adverbs and useful expressions",
-    "Natural expressions" to "Common phrases, phrasal verbs and conversation fillers"
+private val conversations = listOf(
+ topic("Office & workplace","Everyday communication at work","Talking to colleagues","Speaking to your manager","Asking for help","Giving updates","Explaining a problem","Deadlines and priorities","Office administration","Workplace small talk","First day at work","Handovers"),
+ topic("Meetings & discussions","Participating clearly and confidently","Starting a meeting","Sharing opinions","Agreeing and disagreeing","Asking questions","Clarifying a point","Making suggestions","Presenting an idea","Summarising decisions","Interrupting politely","Following up"),
+ topic("Interviews & career","Professional and career-related situations","Job interview","Introducing yourself","Describing experience","Discussing salary","Asking about a job","Resignation","Performance review","Career planning"),
+ topic("Market & shopping","Buying and comparing products","Local market","Grocery store","Asking the price","Bargaining politely","Returning an item","Exchanging a product","Recommendations","Making a payment"),
+ topic("Showroom & retail","Shopping for specific products","Electronics showroom","Mobile phone shop","Furniture showroom","Clothing store","Vehicle showroom","Asking about features","Comparing models","Warranty and service","Placing an order"),
+ topic("Food & hospitality","Restaurants, cafés and accommodation","Restaurant","Café","Ordering food","Making a reservation","Hotel check-in","Room service","Complaints and requests"),
+ topic("Travel & transport","Getting around and planning journeys","Railway station","Airport","Booking tickets","Asking for directions","Taxi and auto-rickshaw","Bus travel","Travel delays","Accommodation"),
+ topic("Public services","Common service-provider interactions","Bank","ATM","Post office","Government office","Police station","Hospital","Pharmacy","Appointments"),
+ topic("Home & family","Daily conversations with familiar people","Daily routine","Household tasks","Family plans","Making arrangements","Guests and visitors","Neighbours","Asking for a favour"),
+ topic("Friends & social life","Natural informal English","Meeting a friend","Making plans","Inviting someone","Accepting and refusing invitations","Hobbies","Celebrations","Compliments","Apologising"),
+ topic("Phone & online communication","Calls, messages and digital interactions","Making a phone call","Answering a call","Poor network connection","Leaving a message","Video calls","Text messages","Online orders","Customer support"),
+ topic("Unexpected situations","Handling urgent or difficult situations","Asking for help","Lost belongings","Travel problems","Reporting an issue","Medical emergency","Misunderstanding","Making a complaint","Giving an explanation")
+)
+private val sentences = listOf(
+ topic("Basic sentences","Useful foundations before tense-focused practice","Greetings and introductions","Yes and no responses","Polite expressions","Everyday needs","Likes and dislikes","Ability and permission","Possession","There is / There are","This / That / These / Those","Question words"),
+ topic("Sentence patterns","Reusable structures for building natural sentences","Subject + verb","Subject + verb + object","It is / It was","I want to…","I need to…","I would like to…","I am going to…","I used to…","I have to…","Make / Let / Help"),
+ topic("Phrases & expressions","Short groups of words used naturally","Daily phrases","Polite phrases","Asking for information","Giving information","Agreeing and disagreeing","Reacting naturally","Making requests","Giving suggestions","Time expressions","Conversation fillers"),
+ topic("Present tense","Present-time sentence practice","Simple present","Present continuous","Present perfect","Present perfect continuous"),
+ topic("Past tense","Talking about past events","Simple past","Past continuous","Past perfect","Past perfect continuous"),
+ topic("Future forms","Plans, predictions and future events","Will","Going to","Future continuous","Future perfect","Future perfect continuous","Present forms with future meaning"),
+ topic("Questions & negatives","Forming natural questions and negative statements","Yes / No questions","WH questions","Negative sentences","Question tags","Indirect questions","Short answers"),
+ topic("Conditional sentences","Real, imagined and past-unreal situations","Zero conditional","First conditional","Second conditional","Third conditional","Mixed conditionals","Unless","Even if","As long as / Provided that"),
+ topic("Connectors & paired structures","Linking ideas smoothly","Not only…but also","Either…or","Neither…nor","Both…and","Whether…or","As well as","Rather than","Not…but","Although / Though / Even though","Because / Since / As","So…that / Such…that"),
+ topic("Comparisons & emphasis","Comparing and emphasising ideas","Comparatives","Superlatives","As…as","Too…to","Enough to","The more…the more","So do I / Neither do I","Emphatic sentences"),
+ topic("Other useful structures","Common grammar patterns in spoken English","Imperatives and instructions","Passive voice","Reported speech","Relative clauses","Gerunds and infinitives","Used to / Be used to / Get used to","Wish and if only","Causative have / get","Modal questions")
+)
+private val words = listOf(
+ topic("Verbs","Broad, practical collection of modern English verbs","Everyday action verbs","Movement and travel verbs","Communication verbs","Thinking and decision verbs","Feelings and relationship verbs","Workplace and business verbs","Technology and digital-life verbs","Study and learning verbs","Household verbs","Shopping and money verbs","Health and fitness verbs","Modern everyday verbs","Regular verbs","Irregular verbs","Verb forms: base / past / participle / -ing","Verb + preposition","Verb patterns: to / -ing"),
+ topic("Phrasal verbs","Verb + particle combinations used in everyday English","Daily-life phrasal verbs","Workplace phrasal verbs","Communication phrasal verbs","Travel phrasal verbs","Technology phrasal verbs","Shopping and money phrasal verbs","Separable phrasal verbs","Inseparable phrasal verbs","Three-word phrasal verbs"),
+ topic("Nouns","People, places, objects and ideas","People and relationships","Home and everyday objects","Work and business","Places and travel","Food and shopping","Technology and modern life","Abstract nouns","Countable and uncountable nouns","Noun combinations"),
+ topic("Pronouns","Words used instead of nouns","Subject pronouns","Object pronouns","Possessive pronouns","Reflexive pronouns","Demonstrative pronouns","Indefinite pronouns","Relative pronouns"),
+ topic("Adjectives","Words that describe people, things and situations","Personality","Appearance","Feelings and emotions","Size, shape and quantity","Quality and condition","Work and performance","Adjective + preposition","Adjective order"),
+ topic("Adverbs","Words describing how, when, where or how often","Manner","Time","Place","Frequency","Degree","Sentence adverbs","Adverb position"),
+ topic("Prepositions","Time, place, direction and relationships","Time","Place and position","Movement and direction","After verbs","After adjectives","Prepositional phrases"),
+ topic("Conjunctions & linking words","Connecting words, phrases and ideas","Coordinating conjunctions","Subordinating conjunctions","Paired conjunctions","Contrast and reason","Result and purpose","Sequence and addition"),
+ topic("Articles & determiners","Words that identify or limit nouns","A / An","The","Zero article","This / That / These / Those","Some / Any / Much / Many","Each / Every / Either / Neither","A few / Few / A little / Little"),
+ topic("Modal & auxiliary verbs","Ability, possibility, advice and obligation","Can / Could","May / Might","Will / Would","Shall / Should","Must / Have to / Need to","Be / Do / Have auxiliaries","Modal perfect forms"),
+ topic("Expressions & word groups","Multi-word vocabulary for natural speech","Collocations","Idioms","Common expressions","Contractions","Fillers and hesitation words","Discourse markers","Transition words","Interjections","Question words","Numbers and quantities","Time and frequency expressions")
 )
 
-private val sampleSentences = listOf(
-    "I work in Nashik.",
-    "I don't work on Sundays.",
-    "Do you speak English?",
-    "Where do you live?",
-    "I am learning English every day."
-)
-
-private fun simplePresentSentencesForLevel(level: String): List<String> = when (level) {
-    "A1" -> listOf("I live in Nashik.", "She likes tea.", "We work every day.", "He plays cricket.", "I do not eat meat.", "She does not drive.", "Do you speak English?", "Does he work here?", "Where do you live?", "What do you do?")
-    "A2" -> listOf("I usually wake up at seven.", "My wife works from home.", "He travels by bus.", "We do not watch television every day.", "She does not eat breakfast early.", "Do they visit you often?", "Does your office open on Sunday?", "How often do you exercise?", "Where does your brother study?", "I sometimes cook dinner.")
-    "B1" -> listOf("I manage design projects at work.", "She regularly checks the project schedule.", "Our team meets every Monday.", "This machine does not operate without power.", "He does not usually make decisions alone.", "Do you agree with this approach?", "Does the company provide technical training?", "Why do people prefer flexible working hours?", "How often do you review your goals?", "Good communication helps teams work effectively.")
-    "B2" -> listOf("The department reviews each proposal before approving it.", "She consistently delivers work ahead of schedule.", "This process reduces errors and saves time.", "The system does not retain personal information.", "He rarely overlooks important details.", "Do these results support your conclusion?", "Does the policy apply to temporary employees?", "To what extent does experience influence performance?", "Why does this method produce more reliable results?", "Regular feedback improves the quality of our work.")
-    "C1" -> listOf("The report identifies several factors that influence long-term performance.", "She approaches complex problems with remarkable clarity.", "The organisation prioritises sustainable improvements over short-term gains.", "This interpretation does not account for all the available evidence.", "He seldom makes assumptions without examining the underlying data.", "Does the proposal adequately address the concerns raised?", "How does the new framework accommodate changing requirements?", "Why does the author distinguish between correlation and causation?", "The evidence suggests that consistency matters more than intensity.", "Effective leadership encourages constructive disagreement.")
-    else -> listOf("The analysis demonstrates how institutional incentives shape individual decision-making.", "Her argument draws on evidence that consistently challenges conventional assumptions.", "The framework distinguishes structural limitations from temporary operational constraints.", "The conclusion does not adequately acknowledge the ambiguity of the available evidence.", "He rarely advances a claim without qualifying its underlying assumptions.", "Does the proposed interpretation withstand closer methodological scrutiny?", "To what extent does the prevailing model account for competing explanations?", "Why does the distinction remain relevant in contemporary discourse?", "The discussion highlights tensions that simplistic explanations routinely overlook.", "A rigorous assessment considers both the implications and limitations of the findings.")
+private fun topics(tab: MainTab) = when(tab) {
+ MainTab.CONVERSATIONS -> conversations
+ MainTab.SENTENCES -> sentences
+ MainTab.WORDS -> words
 }
 
 class MainActivity : ComponentActivity() {
-    override fun onCreate(savedInstanceState: Bundle?) {
-        super.onCreate(savedInstanceState)
-        enableEdgeToEdge()
-        setContent {
-            var darkMode by rememberSaveable { mutableStateOf(false) }
-            FluentTheme(darkTheme = darkMode, dynamicColor = false) {
-                FluentApp(darkMode = darkMode, onDarkModeChange = { darkMode = it })
-            }
-        }
+ override fun onCreate(savedInstanceState: Bundle?) {
+  super.onCreate(savedInstanceState); enableEdgeToEdge()
+  val prefs = getSharedPreferences("fluent_preferences", MODE_PRIVATE)
+  setContent {
+   var dark by rememberSaveable { mutableStateOf(prefs.getBoolean("dark_mode", false)) }
+   FluentTheme(darkTheme = dark, dynamicColor = false) {
+    FluentHome(dark, { dark = it; prefs.edit().putBoolean("dark_mode", it).apply() })
+   }
+  }
+ }
+}
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+private fun FluentHome(dark: Boolean, onDarkChange: (Boolean) -> Unit) {
+ var tab by rememberSaveable { mutableStateOf(MainTab.CONVERSATIONS) }
+ var category by rememberSaveable { mutableStateOf<String?>(null) }
+ var query by rememberSaveable { mutableStateOf("") }
+ val context = LocalContext.current
+ val prefs = remember(context) { context.getSharedPreferences("fluent_navigation", 0) }
+ val saved = remember { mutableStateListOf<String>().apply { addAll(prefs.getStringSet("saved", emptySet()) ?: emptySet()) } }
+ fun toggle(key: String) {
+  if (saved.contains(key)) saved.remove(key) else saved.add(key)
+  prefs.edit().putStringSet("saved", saved.toSet()).apply()
+ }
+ BackHandler(enabled = category != null || query.isNotBlank()) {
+  if (category != null) category = null else query = ""
+ }
+ val list = topics(tab)
+ val selected = list.firstOrNull { it.name == category }
+ val results = if (query.isBlank()) emptyList() else list.flatMap { t ->
+  buildList {
+   if (t.name.contains(query, true) || t.description.contains(query, true)) add(t.name to t.description)
+   t.subtopics.filter { it.contains(query, true) }.forEach { add(t.name to it) }
+  }
+ }.distinct()
+ Scaffold(
+  topBar = { TopAppBar(title = { Column {
+   Text("FLUENT", fontWeight = FontWeight.Bold, letterSpacing = 2.sp)
+   Text("Speak naturally. Practise daily.", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+  } }, actions = { Text(if (dark) "☾" else "☀", modifier = Modifier.padding(end = 5.dp)); Switch(dark, onDarkChange, modifier = Modifier.padding(end = 10.dp)) }) },
+  bottomBar = { NavigationBar { MainTab.entries.forEach { item ->
+   NavigationBarItem(selected = tab == item, onClick = { tab = item; category = null; query = "" },
+    icon = { Text(item.mark, fontWeight = FontWeight.SemiBold) }, label = { Text(item.label, maxLines = 1) })
+  } } }
+ ) { insets ->
+  Column(Modifier.fillMaxSize().padding(insets).padding(horizontal = 16.dp, vertical = 10.dp), verticalArrangement = Arrangement.spacedBy(11.dp)) {
+   if (category != null) {
+    Text("‹  " + tab.label + "   /   " + category, color = MaterialTheme.colorScheme.primary,
+     fontWeight = FontWeight.SemiBold, modifier = Modifier.clickable { category = null }.padding(vertical = 3.dp))
+   }
+   OutlinedTextField(query, { query = it }, Modifier.fillMaxWidth(), singleLine = true,
+    label = { Text("Search " + tab.label.lowercase()) }, leadingIcon = { Text("⌕", fontSize = 22.sp) },
+    trailingIcon = { if (query.isNotEmpty()) Text("Clear", Modifier.clickable { query = "" }.padding(8.dp), color = MaterialTheme.colorScheme.primary) })
+   when {
+    query.isNotBlank() -> {
+     Text("SEARCH RESULTS", style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.primary)
+     if (results.isEmpty()) EmptyNotice("No matching topics", "Try another word or category.")
+     else LazyColumn(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+      items(results) { r -> Tile(r.second, "In " + r.first, saved.contains(tab.name + r.first + r.second),
+       { toggle(tab.name + r.first + r.second) }, { category = r.first }) }
+     }
     }
+    selected != null -> {
+     Text(selected.description, color = MaterialTheme.colorScheme.onSurfaceVariant)
+     Text(selected.subtopics.size.toString() + " sections", style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.primary)
+     LazyColumn(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+      items(selected.subtopics) { sub ->
+       val key = tab.name + ":" + selected.name + ":" + sub
+       Tile(sub, "Practice section • Content will be added later", saved.contains(key), { toggle(key) }, { })
+      }
+     }
+    }
+    else -> {
+     Text(when(tab) {
+      MainTab.CONVERSATIONS -> "Choose a real-life situation to practise later."
+      MainTab.SENTENCES -> "Explore sentence patterns and grammar structures."
+      MainTab.WORDS -> "Explore word families and useful modern vocabulary."
+     }, color = MaterialTheme.colorScheme.onSurfaceVariant)
+     Text(list.size.toString() + " categories", style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.primary)
+     LazyColumn(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+      items(list) { item ->
+       val key = tab.name + ":" + item.name
+       Card(Modifier.fillMaxWidth().clickable { category = item.name }, shape = RoundedCornerShape(15.dp)) {
+        Row(Modifier.fillMaxWidth().padding(14.dp), verticalAlignment = Alignment.CenterVertically) {
+         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+          Text(item.name, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
+          Text(item.description, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+          Text(item.subtopics.size.toString() + " sections", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.primary)
+         }
+         Text(if (saved.contains(key)) "★" else "☆", Modifier.clickable { toggle(key) }.padding(8.dp), color = MaterialTheme.colorScheme.primary, fontSize = 21.sp)
+         Text("›", color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 24.sp)
+        }
+       }
+      }
+     }
+    }
+   }
+  }
+ }
 }
 
 @Composable
-private fun FluentApp(darkMode: Boolean, onDarkModeChange: (Boolean) -> Unit) {
-    var selectedTab by rememberSaveable { mutableStateOf(AppTab.SPEAKING) }
-    var selectedLevel by rememberSaveable { mutableStateOf("A1") }
-    var selectedTopic by rememberSaveable { mutableStateOf<String?>(null) }
-    var selectedLesson by rememberSaveable { mutableStateOf<String?>(null) }
-    var selectedConversationId by rememberSaveable { mutableStateOf<String?>(null) }
-    var selectedExtraTool by rememberSaveable { mutableStateOf<String?>(null) }
-    var practiceMode by rememberSaveable { mutableStateOf(PracticeMode.GUIDED) }
-    var sentenceIndex by rememberSaveable { mutableIntStateOf(0) }
-
-    BackHandler(enabled = selectedExtraTool != null || selectedConversationId != null || selectedLesson != null || selectedTopic != null || selectedTab != AppTab.SPEAKING) {
-        when {
-            selectedExtraTool != null -> selectedExtraTool = null
-            selectedConversationId != null -> selectedConversationId = null
-            selectedLesson != null -> selectedLesson = null
-            selectedTopic != null -> selectedTopic = null
-            else -> selectedTab = AppTab.SPEAKING
-        }
-    }
-
-    Scaffold(
-        modifier = Modifier.fillMaxSize(),
-        containerColor = MaterialTheme.colorScheme.background,
-        bottomBar = {
-            NavigationBar(containerColor = MaterialTheme.colorScheme.surface, tonalElevation = 4.dp) {
-                visibleTabs.forEach { tab ->
-                    NavigationBarItem(
-                        selected = selectedTab == tab,
-                        onClick = { selectedTab = tab; selectedTopic = null; selectedLesson = null; selectedExtraTool = null; selectedConversationId = null },
-                        icon = { Text(tab.symbol, fontSize = 20.sp, fontWeight = FontWeight.SemiBold) },
-                        label = { Text(tab.label, maxLines = 1, fontSize = 10.sp) }
-                    )
-                }
-            }
-        }
-    ) { padding ->
-        when (selectedTab) {
-            AppTab.SPEAKING -> {
-                val activeConversation = conversationScenarios.firstOrNull { it.id == selectedConversationId }
-                when {
-                    selectedExtraTool != null -> LearningToolScreen(selectedExtraTool!!, Modifier.padding(padding))
-                    activeConversation == null -> ConversationLibraryScreen(
-                        modifier = Modifier.padding(padding),
-                        onOpenConversation = { selectedConversationId = it }
-                    )
-                    else -> ConversationPracticeScreen(
-                        modifier = Modifier.padding(padding),
-                        scenario = activeConversation,
-                        onFinish = { selectedConversationId = null }
-                    )
-                }
-            }
-            AppTab.TENSES -> {
-                if (selectedLesson != null) {
-                    TenseLessonScreen(
-                        modifier = Modifier.padding(padding),
-                        tense = selectedLesson!!,
-                        level = selectedLevel,
-                        onLevelChange = { selectedLevel = it },
-                        mode = practiceMode,
-                        sentenceIndex = sentenceIndex,
-                        onModeChange = { practiceMode = it; sentenceIndex = 0 },
-                        onNext = {
-                            val count = tenseSentencesForLevel(selectedLesson!!, selectedLevel).size
-                            sentenceIndex = (sentenceIndex + 1) % count
-                        }
-                    )
-                } else {
-                    TopicScreen(
-                        modifier = Modifier.padding(padding),
-                        topic = selectedTopic ?: "Tenses",
-                        level = selectedLevel,
-                        mode = practiceMode,
-                        sentenceIndex = sentenceIndex,
-                        onModeChange = { practiceMode = it; sentenceIndex = 0 },
-                        onNext = { sentenceIndex = (sentenceIndex + 1) % sampleSentences.size },
-                        onOpenTense = { item ->
-                            if (item.startsWith("CATEGORY:")) selectedTopic = "Tenses: " + item.removePrefix("CATEGORY:")
-                            else selectedLesson = item
-                            sentenceIndex = 0
-                        }
-                    )
-                }
-            }
-            AppTab.LEARN -> {
-                if (selectedExtraTool != null) {
-                    LearningToolScreen(selectedExtraTool!!, Modifier.padding(padding))
-                } else if (selectedLesson != null) {
-                    TenseLessonScreen(
-                        modifier = Modifier.padding(padding),
-                        tense = selectedLesson!!,
-                        level = selectedLevel,
-                        onLevelChange = { selectedLevel = it },
-                        mode = practiceMode,
-                        sentenceIndex = sentenceIndex,
-                        onModeChange = { practiceMode = it; sentenceIndex = 0 },
-                        onNext = {
-                            val count = tenseSentencesForLevel(selectedLesson!!, selectedLevel).size
-                            sentenceIndex = (sentenceIndex + 1) % count
-                        }
-                    )
-                } else if (selectedTopic == null) {
-                    LearnScreen(Modifier.padding(padding), onOpenTool = { selectedExtraTool = it }) {
-                        selectedTopic = it
-                        sentenceIndex = 0
-                    }
-                } else {
-                    TopicScreen(
-                        modifier = Modifier.padding(padding),
-                        topic = selectedTopic!!,
-                        level = selectedLevel,
-                        mode = practiceMode,
-                        sentenceIndex = sentenceIndex,
-                        onModeChange = { practiceMode = it; sentenceIndex = 0 },
-                        onNext = { sentenceIndex = (sentenceIndex + 1) % sampleSentences.size },
-                        onOpenTense = { item ->
-                            if (item.startsWith("CATEGORY:")) selectedTopic = "Tenses: " + item.removePrefix("CATEGORY:")
-                            else selectedLesson = item
-                            sentenceIndex = 0
-                        }
-                    )
-                }
-            }
-            AppTab.HOME, AppTab.PROGRESS, AppTab.SETTINGS -> {
-                selectedTab = AppTab.SPEAKING
-                ConversationLibraryScreen(
-                    modifier = Modifier.padding(padding),
-                    onOpenConversation = { selectedConversationId = it }
-                )
-            }
-        }
-    }
-}
-
-@Composable
-private fun ScreenColumn(modifier: Modifier = Modifier, content: @Composable () -> Unit) {
-    Column(
-        modifier = modifier.fillMaxSize().verticalScroll(rememberScrollState())
-            .padding(horizontal = 20.dp, vertical = 22.dp),
-        verticalArrangement = Arrangement.spacedBy(18.dp)
-    ) { content() }
-}
-
-@Composable
-private fun HomeScreen(modifier: Modifier, onStartToday: () -> Unit, onOpenLearn: () -> Unit) {
-    ScreenColumn(modifier) {
-        Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-            Text("FLUENT", color = MaterialTheme.colorScheme.primary, fontSize = 12.sp,
-                fontWeight = FontWeight.Bold, letterSpacing = 2.sp)
-            Text("Speak with confidence.", style = MaterialTheme.typography.headlineSmall,
-                fontWeight = FontWeight.Bold)
-        }
-        Card(shape = RoundedCornerShape(26.dp),
-            colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.primary)) {
-            Column(Modifier.padding(22.dp), verticalArrangement = Arrangement.spacedBy(13.dp)) {
-                Text("YOUR DAILY PRACTICE", color = Color.White.copy(alpha = 0.78f),
-                    fontSize = 11.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.4.sp)
-                Text("A little practice.\nA more natural you.", color = Color.White,
-                    style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold,
-                    lineHeight = 31.sp)
-                Text("Build everyday English, one useful activity at a time.",
-                    color = Color.White.copy(alpha = 0.78f), fontStyle = androidx.compose.ui.text.font.FontStyle.Italic,
-                    fontSize = 13.sp)
-                Button(onClick = onStartToday, colors = ButtonDefaults.buttonColors(
-                    containerColor = Color.White, contentColor = MaterialTheme.colorScheme.primary),
-                    shape = RoundedCornerShape(14.dp)) {
-                    Text("Start today's practice", fontWeight = FontWeight.SemiBold)
-                    Spacer(Modifier.width(8.dp)); Text("→")
-                }
-            }
-        }
-        SectionHeading("Choose where to begin")
-        Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-            ActionCard(Modifier.weight(1f), "◖", "Speaking", "Conversations and activities", onStartToday)
-            ActionCard(Modifier.weight(1f), "▤", "Learn", "Grammar and sentence building", onOpenLearn)
-        }
-        SectionHeading("Your learning snapshot")
-        InfoCard("Ready when you are", "Your completed lessons, speaking sessions and corrections will appear here.")
-        Text("Designed for practical, everyday English.", color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.78f),
-            style = MaterialTheme.typography.bodySmall, fontStyle = androidx.compose.ui.text.font.FontStyle.Italic)
-    }
-}
-
-@Composable
-private fun SpeakingScreen(modifier: Modifier, level: String, onLevelChange: (String) -> Unit) {
-    ScreenColumn(modifier) {
-        ScreenTitle("Speaking", "Choose your level and practise at your own pace.")
-        LevelSelector(level, onLevelChange)
-        FeatureRow("◉", "Daily speaking", "A short prompt to help you speak every day.")
-        FeatureRow("↔", "Everyday situations", "Practise common real-life conversations.")
-        FeatureRow("♫", "Listen and respond", "Listen to a line, then prepare your spoken response.")
-        FeatureRow("文", "Marathi to English", "Turn the thoughts you have in Marathi into English.")
-        InfoCard("Voice practice is being developed",
-            "These activities are currently screen previews. Microphone recognition and spoken feedback are not active yet.")
-    }
-}
-
-@Composable
-private fun LearnScreen(
-    modifier: Modifier,
-    onOpenTool: (String) -> Unit,
-    onTopicClick: (String) -> Unit
-) {
-    ScreenColumn(modifier) {
-        ScreenTitle("Learn", "Build sentences, understand grammar and practise speaking.")
-        Text("LEARNING LIBRARY", color = MaterialTheme.colorScheme.primary,
-            fontSize = 11.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.2.sp)
-        learningTopics.forEach { (title, description) ->
-            ClickableFeatureRow("▤", title, description) { onTopicClick(title) }
-        }
-        InfoCard("Learn and speak",
-            "Every topic is designed to include simple explanations, useful examples and both guided and free speaking practice.")
-        Spacer(Modifier.height(8.dp))
-        LearningToolsScreen(onOpenTool = onOpenTool)
-    }
-}
-
-@Composable
-private fun TopicScreen(
-    modifier: Modifier, topic: String, level: String, mode: PracticeMode,
-    sentenceIndex: Int, onModeChange: (PracticeMode) -> Unit, onNext: () -> Unit,
-    onOpenTense: (String) -> Unit
-) {
-    ScreenColumn(modifier) {
-        ScreenTitle(topic.removePrefix("Tenses: "), "Learn the pattern, then practise.")
-        if (topic != "Tenses" && !topic.startsWith("Tenses: ")) {
-            Text("PRACTICE MODE", color = MaterialTheme.colorScheme.primary,
-                fontSize = 11.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.2.sp)
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                ModeButton("Guided practice", mode == PracticeMode.GUIDED, Modifier.weight(1f)) { onModeChange(PracticeMode.GUIDED) }
-                ModeButton("Free practice", mode == PracticeMode.FREE, Modifier.weight(1f)) { onModeChange(PracticeMode.FREE) }
-            }
-        }
-        if (topic == "Tenses") {
-            SectionHeading("Choose a tense category")
-            listOf(
-                "Simple Tenses" to "Simple Present • Simple Past • Simple Future",
-                "Continuous Tenses" to "Present Continuous • Past Continuous • Future Continuous",
-                "Perfect Tenses" to "Present Perfect • Past Perfect • Future Perfect",
-                "Perfect Continuous Tenses" to "Present Perfect Continuous • Past Perfect Continuous • Future Perfect Continuous"
-            ).forEach { (category, description) ->
-                ClickableFeatureRow("◷", category, description) { onOpenTense("CATEGORY:$category") }
-            }
-        } else if (topic.startsWith("Tenses: ")) {
-            val category = topic.removePrefix("Tenses: ")
-            val tenseNames = when (category) {
-                "Simple Tenses" -> listOf("Simple Present Tense", "Simple Past Tense", "Simple Future Tense")
-                "Continuous Tenses" -> listOf("Present Continuous Tense", "Past Continuous Tense", "Future Continuous Tense")
-                "Perfect Tenses" -> listOf("Present Perfect Tense", "Past Perfect Tense", "Future Perfect Tense")
-                else -> listOf("Present Perfect Continuous Tense", "Past Perfect Continuous Tense", "Future Perfect Continuous Tense")
-            }
-            SectionHeading("Choose a tense")
-            tenseNames.forEach { tense ->
-                ClickableFeatureRow("◷", tense, "Explanation, examples and selectable CEFR practice.") { onOpenTense(tense) }
-            }
-        } else if (topic == "Vocabulary") {
-            SectionHeading("Vocabulary categories")
-            listOf("Verbs and verb forms", "Nouns", "Adjectives", "Adverbs", "Prepositions",
-                "Conjunctions", "Common expressions", "Phrasal verbs").forEach {
-                FeatureRow("Aa", it, "Words, meanings and practical example sentences.")
-            }
-        } else {
-            SectionHeading("What you'll learn")
-            Text(topicDescription(topic), color = MaterialTheme.colorScheme.onSurfaceVariant)
-            listOf("Affirmative sentences", "Negative sentences", "Yes/No questions",
-                "WH questions", "Everyday examples").forEach {
-                FeatureRow("✓", it, "Understand the pattern and practise useful examples.")
-            }
-        }
-        if (topic != "Tenses" && !topic.startsWith("Tenses: ")) {
-            SectionHeading(if (mode == PracticeMode.GUIDED) "Guided sentence practice" else "Choose a sentence")
-            if (mode == PracticeMode.GUIDED) {
-                Text("Sentence ${sentenceIndex + 1} of ${sampleSentences.size}",
-                    color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 12.sp)
-                InfoCard(sampleSentences[sentenceIndex],
-                    "Listen to the sentence, repeat it aloud and check the words you said.")
-                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Button(onClick = {}, enabled = false, modifier = Modifier.weight(1f)) { Text("Listen") }
-                    OutlinedButton(onClick = {}, enabled = false, modifier = Modifier.weight(1f)) { Text("Mic") }
-                }
-                Button(onClick = onNext, modifier = Modifier.fillMaxWidth()) { Text("Preview next sentence") }
-            } else {
-                sampleSentences.forEachIndexed { index, sentence ->
-                    ClickableFeatureRow("◉", sentence, "Tap to select this sentence for speaking practice.") {}
-                }
-            }
-            InfoCard("Microphone practice is not active yet",
-                "The current buttons are visual previews only. We will connect speech recognition and reliable offline support before enabling them.")
-    
-        }
-    }
-}
-
-private fun topicDescription(topic: String): String = when (topic) {
-    "Sentence structure" -> "Learn how subjects, verbs and objects work together to form clear sentences."
-    "Sentence types" -> "Explore simple, compound, complex, conditional, imperative and interrogative sentences."
-    "Practical patterns" -> "Practise useful patterns such as can, could, should, would, have to, used to, want to and going to."
-    else -> "Learn common patterns with clear explanations and practical examples."
-}
-
-
-private fun tenseSentencesForLevel(tense: String, level: String): List<String> {
-    return expandedTenseSentences(tense, level)
-}
-private fun tenseTeachingContent(tense: String): Triple<String, String, String> = when (tense) {
-    "Simple Present Tense" -> Triple("Use for habits, routines, facts and general truths.", "I / You / We / They + base verb; He / She / It + verb-s/-es.", "I work every day.\nShe works in a bank.\nI do not drink tea.\nDo you speak English?\nWhere does he work?")
-    "Present Continuous Tense" -> Triple("Use for actions happening now or around the present time.", "Subject + am / is / are + verb-ing.", "I am studying now.\nShe is cooking dinner.\nThey are not sleeping.\nAre you listening?\nWhat are they doing?")
-    "Present Perfect Tense" -> Triple("Use for past actions connected to the present, experiences or recent results.", "Subject + have / has + past participle (V3).", "I have finished my work.\nShe has visited Pune.\nWe have not eaten yet.\nHave you seen this film?\nWhat have you done?")
-    "Present Perfect Continuous Tense" -> Triple("Use for an action that started in the past and continues, or has a present result.", "Subject + have / has + been + verb-ing.", "I have been waiting for an hour.\nShe has been studying since morning.\nHe has not been sleeping well.\nHave you been working?\nHow long have they been waiting?")
-    "Simple Past Tense" -> Triple("Use for completed actions at a finished time in the past.", "Subject + past form of verb (V2). For negatives and questions, use did + base verb.", "I visited my friend.\nShe cooked dinner.\nI did not call him.\nDid you see her?\nWhere did they go?")
-    "Past Continuous Tense" -> Triple("Use for an action in progress at a particular time in the past.", "Subject + was / were + verb-ing.", "I was reading.\nThey were playing.\nShe was not sleeping.\nWere you waiting?\nWhat were you doing?")
-    "Past Perfect Tense" -> Triple("Use for an action completed before another past action or time.", "Subject + had + past participle (V3).", "I had finished before noon.\nShe had left early.\nWe had not met before.\nHad you eaten?\nWhy had he left?")
-    "Past Perfect Continuous Tense" -> Triple("Use to show how long an action had continued before a point in the past.", "Subject + had been + verb-ing.", "I had been working for hours.\nIt had been raining.\nShe had not been feeling well.\nHad they been waiting?\nHow long had you been studying?")
-    "Simple Future Tense" -> Triple("Use for predictions, promises, quick decisions and future actions.", "Subject + will + base verb. Going to is also common for plans and intentions.", "I will call you.\nShe will arrive tomorrow.\nWe will not be late.\nWill you help me?\nWhen will they come?")
-    "Future Continuous Tense" -> Triple("Use for an action that will be in progress at a particular future time.", "Subject + will be + verb-ing.", "I will be working at ten.\nThey will be travelling.\nShe will not be sleeping.\nWill you be waiting?\nWhat will you be doing?")
-    "Future Perfect Tense" -> Triple("Use for an action that will be completed before a particular future time.", "Subject + will have + past participle (V3).", "I will have finished by noon.\nShe will have arrived by then.\nWe will not have completed it.\nWill you have eaten?\nWhen will they have finished?")
-    else -> Triple("Use to emphasise the duration of an action up to a particular future time.", "Subject + will have been + verb-ing.", "I will have been working for two hours.\nShe will have been studying all day.\nThey will not have been waiting long.\nWill you have been working?\nHow long will it have been raining?")
-}
-
-@Composable
-private fun TenseLessonScreen(
-    modifier: Modifier,
-    tense: String,
-    level: String,
-    onLevelChange: (String) -> Unit,
-    mode: PracticeMode,
-    sentenceIndex: Int,
-    onModeChange: (PracticeMode) -> Unit,
-    onNext: () -> Unit
-) {
-    val sentences = tenseSentencesForLevel(tense, level)
-    val safeIndex = sentenceIndex.coerceIn(0, sentences.lastIndex)
-    var autoAdvance by remember(tense, level) { mutableStateOf(false) }
-    LaunchedEffect(autoAdvance) {
-        if (autoAdvance) {
-            delay(1100)
-            onNext()
-            autoAdvance = false
-        }
-    }
-    val (usage, pattern, examples) = tenseTeachingContent(tense)
-    val levelGuidance = when (level) {
-        "A1" -> "Practise short, familiar sentences about daily life."
-        "A2" -> "Practise common situations, routines and simple details."
-        "B1" -> "Use this tense to describe everyday events, work and experiences."
-        "B2" -> "Build more precise sentences and explain events and processes clearly."
-        "C1" -> "Practise nuanced statements and communicate complex ideas accurately."
-        else -> "Work with precise, abstract and academic ideas while maintaining grammatical accuracy."
-    }
-    ScreenColumn(modifier) {
-        ScreenTitle(tense, usage)
-        SectionHeading("Choose your English level")
-        LevelSelector(level, onLevelChange)
-        InfoCard(level + " practice focus", levelGuidance)
-        InfoCard("Basic sentence pattern", pattern)
-        SectionHeading("Examples")
-        InfoCard("Affirmative, negative and questions", examples)
-        SectionHeading("Speaking practice")
-        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            ModeButton("Guided practice", mode == PracticeMode.GUIDED, Modifier.weight(1f)) { onModeChange(PracticeMode.GUIDED) }
-            ModeButton("Free practice", mode == PracticeMode.FREE, Modifier.weight(1f)) { onModeChange(PracticeMode.FREE) }
-        }
-        if (mode == PracticeMode.GUIDED) {
-            Text("Sentence " + (safeIndex + 1) + " of " + sentences.size, color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 12.sp)
-            SentencePromptCard(
-                sentence = sentences[safeIndex],
-                instruction = "Listen to the sentence, then repeat it using the microphone."
-            )
-            VoicePracticeControls(sentences[safeIndex], onAccepted = { autoAdvance = true })
-            Button(onClick = onNext, modifier = Modifier.fillMaxWidth()) { Text("Next sentence") }
-        } else {
-            sentences.forEachIndexed { index, sentence ->
-                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    InfoCard((index + 1).toString() + ". " + sentence, "Practise this sentence whenever you like.")
-                    VoicePracticeControls(sentence)
-                }
-            }
-        }
-        Text("Speech recognition checks the words it hears. It does not provide a complete pronunciation score.", color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.bodySmall)
-    }
-}
-
-@Composable
-private fun SentencePromptCard(sentence: String, instruction: String) {
-    Card(
-        shape = RoundedCornerShape(20.dp),
-        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)
-    ) {
-        Column(
-            Modifier.fillMaxWidth().padding(20.dp),
-            verticalArrangement = Arrangement.spacedBy(14.dp)
-        ) {
-            Text(
-                sentence,
-                fontSize = 25.sp,
-                fontWeight = FontWeight.ExtraBold,
-                color = MaterialTheme.colorScheme.onSurface
-            )
-            Text(
-                instruction,
-                fontSize = 16.sp,
-                fontStyle = androidx.compose.ui.text.font.FontStyle.Italic,
-                color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.78f)
-            )
-        }
-    }
+private fun Tile(title: String, subtitle: String, saved: Boolean, onSave: () -> Unit, onClick: () -> Unit) {
+ Card(Modifier.fillMaxWidth().clickable(onClick = onClick), shape = RoundedCornerShape(14.dp)) {
+  Row(Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 13.dp), verticalAlignment = Alignment.CenterVertically) {
+   Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
+    Text(title, fontWeight = FontWeight.Medium)
+    Text(subtitle, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+   }
+   Text(if (saved) "★" else "☆", Modifier.clickable(onClick = onSave).padding(8.dp), color = MaterialTheme.colorScheme.primary, fontSize = 21.sp)
+  }
+ }
 }
 @Composable
-private fun VoicePracticeControls(sentence: String, onAccepted: (() -> Unit)? = null) {
-    val context = LocalContext.current
-    val hapticFeedback = LocalHapticFeedback.current
-    var status by remember(sentence) { mutableStateOf("Ready") }
-    var recognisedText by remember(sentence) { mutableStateOf("") }
-    var feedback by remember(sentence) { mutableStateOf<Pair<Boolean, String>?>(null) }
-    var ttsReady by remember { mutableStateOf(false) }
-    var isSpeaking by remember(sentence) { mutableStateOf(false) }
-    val isListeningState = remember(sentence) { mutableStateOf(false) }
-    val speechRecognizerState = remember { mutableStateOf<SpeechRecognizer?>(null) }
-    val mistakeStore = remember(context) { MistakeStore(context) }
-    val saveScope = rememberCoroutineScope()
-
-    val textToSpeech = remember {
-        TextToSpeech(context) { result ->
-            ttsReady = result == TextToSpeech.SUCCESS
-        }
-    }
-
-    DisposableEffect(textToSpeech) {
-        textToSpeech.setOnUtteranceProgressListener(object : UtteranceProgressListener() {
-            override fun onStart(utteranceId: String?) {
-                Handler(Looper.getMainLooper()).post { isSpeaking = true }
-            }
-
-            override fun onDone(utteranceId: String?) {
-                Handler(Looper.getMainLooper()).post { isSpeaking = false }
-            }
-
-            @Deprecated("Deprecated in Android")
-            override fun onError(utteranceId: String?) {
-                Handler(Looper.getMainLooper()).post { isSpeaking = false }
-            }
-        })
-        onDispose {
-            textToSpeech.stop()
-            textToSpeech.shutdown()
-        }
-    }
-
-    DisposableEffect(Unit) {
-        onDispose {
-            speechRecognizerState.value?.destroy()
-            speechRecognizerState.value = null
-        }
-    }
-
-    val permissionLauncher = rememberLauncherForActivityResult(
-        ActivityResultContracts.RequestPermission()
-    ) { granted ->
-        if (granted) {
-            isListeningState.value = true
-            startOnDeviceRecognition(
-                context = context,
-                sentence = sentence,
-                recognizerState = speechRecognizerState,
-                isListeningState = isListeningState,
-                onStatus = { status = it },
-                onTranscript = {
-                    recognisedText = it
-                    val result = evaluateSentenceMatch(sentence, it)
-                    feedback = result
-                    hapticFeedback.performHapticFeedback(if (result.first) HapticFeedbackType.Confirm else HapticFeedbackType.LongPress)
-                    status = if (result.first) "Sentence matched." else "Check the word differences below."
-                    if (result.first) onAccepted?.invoke()
-                    else saveScope.launch(Dispatchers.IO) { mistakeStore.saveIncorrect(sentence, it, result.second) }
-                }
-            )
-        } else {
-            status = "Microphone permission was not granted."
-        }
-    }
-
-    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-        Button(
-            onClick = {
-                if (ttsReady) {
-                    textToSpeech.language = Locale.forLanguageTag("en-IN")
-                    textToSpeech.setSpeechRate(0.88f)
-                    isSpeaking = true
-                    textToSpeech.speak(sentence, TextToSpeech.QUEUE_FLUSH, null, "fluent_sentence")
-                    status = "Playing sentence…"
-                } else {
-                    status = "English voice is not ready. Check your phone's Text-to-Speech settings."
-                }
-            },
-            colors = ButtonDefaults.buttonColors(
-                containerColor = if (isSpeaking) Color(0xFF2E7D32) else Color.Transparent,
-                contentColor = if (isSpeaking) Color.White else MaterialTheme.colorScheme.primary
-            ),
-            modifier = Modifier.weight(1f)
-        ) {
-            Text("🔊 Listen")
-        }
-        Button(
-            onClick = {
-                if (isListeningState.value) {
-                    isListeningState.value = false
-                    status = "Stopping microphone…"
-                    try {
-                        speechRecognizerState.value?.stopListening()
-                    } catch (_: Exception) {
-                        status = "Microphone stopped. Tap Start speaking to try again."
-                    }
-                } else {
-                    val permission = ContextCompat.checkSelfPermission(
-                        context, Manifest.permission.RECORD_AUDIO
-                    )
-                    if (permission == PackageManager.PERMISSION_GRANTED) {
-                        isListeningState.value = true
-                        startOnDeviceRecognition(
-                            context = context,
-                            sentence = sentence,
-                            recognizerState = speechRecognizerState,
-                            isListeningState = isListeningState,
-                            onStatus = { status = it },
-                            onTranscript = {
-                                recognisedText = it
-                                val result = evaluateSentenceMatch(sentence, it)
-                                feedback = result
-                                status = if (result.first) "Sentence matched." else "Check the word differences below."
-                                if (result.first) onAccepted?.invoke()
-                                else saveScope.launch(Dispatchers.IO) { mistakeStore.saveIncorrect(sentence, it, result.second) }
-                            }
-                        )
-                    } else {
-                        permissionLauncher.launch(Manifest.permission.RECORD_AUDIO)
-                    }
-                }
-            },
-            colors = ButtonDefaults.buttonColors(
-                containerColor = if (isListeningState.value) Color(0xFF2E7D32) else Color.Transparent,
-                contentColor = if (isListeningState.value) Color.White else MaterialTheme.colorScheme.primary
-            ),
-            modifier = Modifier.weight(1f)
-        ) {
-            Text(if (isListeningState.value) "■ Stop speaking" else "🎙 Start speaking")
-        }
-    }
-
-    Text(status, color = MaterialTheme.colorScheme.onSurfaceVariant,
-        style = MaterialTheme.typography.bodySmall)
-    if (recognisedText.isNotBlank()) {
-        InfoCard("Phone recognised", recognisedText)
-    }
-    feedback?.let { result ->
-        InfoCard(
-            if (result.first) "Correct! Well done." else "Not an exact match",
-            result.second,
-            isIncorrect = !result.first,
-            isCorrect = result.first
-        )
-    }
-}
-
-
-private fun evaluateSentenceMatch(target: String, spoken: String): Pair<Boolean, String> {
-    val numberWords = mapOf(
-        "zero" to "0", "oh" to "0", "one" to "1", "two" to "2",
-        "three" to "3", "four" to "4", "five" to "5", "six" to "6",
-        "seven" to "7", "eight" to "8", "nine" to "9", "ten" to "10",
-        "eleven" to "11", "twelve" to "12", "thirteen" to "13",
-        "fourteen" to "14", "fifteen" to "15", "sixteen" to "16",
-        "seventeen" to "17", "eighteen" to "18", "nineteen" to "19",
-        "twenty" to "20", "thirty" to "30", "forty" to "40",
-        "fifty" to "50", "sixty" to "60", "seventy" to "70",
-        "eighty" to "80", "ninety" to "90"
-    )
-
-    fun words(value: String): List<String> {
-        val normalized = value.lowercase(Locale.ROOT)
-            .replace(Regex("\\b(\\d{1,2}):00\\b")) { match -> match.groupValues[1] }
-            .replace(Regex("[^\\p{L}\\p{N}']+"), " ")
-            .trim()
-        if (normalized.isEmpty()) return emptyList()
-        return normalized.split(Regex("\\s+")).filter { it.isNotBlank() }
-            .map { token -> numberWords[token] ?: token }
-    }
-
-    val expected = words(target)
-    val actual = words(spoken)
-    if (expected == actual) return true to "You said the sentence correctly."
-
-    val dp = Array(expected.size + 1) { IntArray(actual.size + 1) }
-    for (i in 0..expected.size) dp[i][0] = i
-    for (j in 0..actual.size) dp[0][j] = j
-    for (i in 1..expected.size) {
-        for (j in 1..actual.size) {
-            val cost = if (expected[i - 1] == actual[j - 1]) 0 else 1
-            dp[i][j] = minOf(
-                dp[i - 1][j] + 1,
-                dp[i][j - 1] + 1,
-                dp[i - 1][j - 1] + cost
-            )
-        }
-    }
-
-    val differences = mutableListOf<String>()
-    var i = expected.size
-    var j = actual.size
-    while (i > 0 || j > 0) {
-        if (i > 0 && j > 0 && expected[i - 1] == actual[j - 1] &&
-            dp[i][j] == dp[i - 1][j - 1]) {
-            i--; j--
-        } else if (i > 0 && j > 0 && dp[i][j] == dp[i - 1][j - 1] + 1) {
-            differences.add("You said '${actual[j - 1]}'; expected '${expected[i - 1]}'.")
-            i--; j--
-        } else if (i > 0 && dp[i][j] == dp[i - 1][j] + 1) {
-            differences.add("Missing word: '${expected[i - 1]}'.")
-            i--
-        } else {
-            differences.add("Extra word: '${actual[j - 1]}'.")
-            j--
-        }
-    }
-    val detail = differences.asReversed().joinToString("\n")
-    return false to "$detail\n\nTarget: $target"
-}
-
-private fun startOnDeviceRecognition(
-    context: android.content.Context,
-    sentence: String,
-    recognizerState: androidx.compose.runtime.MutableState<SpeechRecognizer?>,
-    isListeningState: androidx.compose.runtime.MutableState<Boolean>,
-    onStatus: (String) -> Unit,
-    onTranscript: (String) -> Unit
-) {
-    if (!SpeechRecognizer.isRecognitionAvailable(context)) {
-        isListeningState.value = false
-        onStatus("No speech recognition service is available on this phone.")
-        return
-    }
-
-    try {
-        recognizerState.value?.cancel()
-        recognizerState.value?.destroy()
-        val recognizer = SpeechRecognizer.createSpeechRecognizer(context)
-        recognizerState.value = recognizer
-        recognizer.setRecognitionListener(object : RecognitionListener {
-            override fun onReadyForSpeech(params: Bundle?) { isListeningState.value = true; onStatus("Listening… Speak now.") }
-            override fun onBeginningOfSpeech() { isListeningState.value = true; onStatus("Hearing your voice…") }
-            override fun onRmsChanged(rmsdB: Float) {}
-            override fun onBufferReceived(buffer: ByteArray?) {}
-            override fun onEndOfSpeech() { isListeningState.value = false; onStatus("Processing your speech…") }
-            override fun onError(error: Int) {
-                isListeningState.value = false
-                onStatus(when (error) {
-                    ERROR_AUDIO -> "Audio recording error. Please try again."
-                    ERROR_CLIENT -> "Recognition was cancelled. Please try again."
-                    ERROR_INSUFFICIENT_PERMISSIONS -> "Microphone permission is required."
-                    ERROR_NETWORK, ERROR_NETWORK_TIMEOUT, ERROR_SERVER -> "Speech recognition could not complete. Please try again."
-                    ERROR_NO_MATCH -> "I couldn't recognise the sentence. Please speak clearly and try again."
-                    ERROR_RECOGNIZER_BUSY -> "The microphone is busy. Please wait and try again."
-                    ERROR_SPEECH_TIMEOUT -> "I didn't hear anything. Tap Speak and try again."
-                    ERROR_LANGUAGE_NOT_SUPPORTED -> "English recognition is not supported by the selected speech service."
-                    else -> "Speech recognition failed. Please try again."
-                })
-            }
-            override fun onResults(results: Bundle?) {
-                isListeningState.value = false
-                val matches = results?.getStringArrayList(SpeechRecognizer.RESULTS_RECOGNITION)
-                val transcript = matches?.firstOrNull().orEmpty()
-                if (transcript.isNotBlank()) {
-                    onTranscript(transcript)
-
-                } else {
-                    onStatus("No words were recognised. Please try again.")
-                }
-            }
-            override fun onPartialResults(partialResults: Bundle?) {}
-            override fun onEvent(eventType: Int, params: Bundle?) {}
-        })
-
-        val intent = Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH).apply {
-            putExtra(RecognizerIntent.EXTRA_LANGUAGE_MODEL, RecognizerIntent.LANGUAGE_MODEL_FREE_FORM)
-            putExtra(RecognizerIntent.EXTRA_LANGUAGE, "en-IN")
-            putExtra(RecognizerIntent.EXTRA_LANGUAGE_PREFERENCE, "en-IN")
-            putExtra(RecognizerIntent.EXTRA_MAX_RESULTS, 1)
-        }
-        onStatus("Preparing microphone…")
-        Handler(Looper.getMainLooper()).postDelayed({
-            if (recognizerState.value === recognizer && isListeningState.value) recognizer.startListening(intent)
-        }, 350)
-    } catch (exception: Exception) {
-        isListeningState.value = false
-        onStatus("Could not start speech recognition: ${exception.localizedMessage ?: "unknown error"}")
-    }
-}
-
-@Composable
-private fun LevelSelector(level: String, onLevelChange: (String) -> Unit) {
-    Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-        Text("YOUR ENGLISH LEVEL", fontSize = 11.sp, fontWeight = FontWeight.Bold,
-            color = MaterialTheme.colorScheme.onSurfaceVariant, letterSpacing = 1.sp)
-        Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-            cefrLevels.forEach { item ->
-                if (item == level) {
-                    Button(onClick = { onLevelChange(item) }, contentPadding =
-                        androidx.compose.foundation.layout.PaddingValues(horizontal = 11.dp, vertical = 8.dp)) {
-                        Text(item, fontSize = 12.sp)
-                    }
-                } else {
-                    OutlinedButton(onClick = { onLevelChange(item) }, contentPadding =
-                        androidx.compose.foundation.layout.PaddingValues(horizontal = 11.dp, vertical = 8.dp)) {
-                        Text(item, fontSize = 12.sp)
-                    }
-                }
-            }
-        }
-        Text("You can choose any level at any time. No levels are locked.",
-            fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
-    }
-}
-
-@Composable
-private fun ModeButton(label: String, selected: Boolean, modifier: Modifier = Modifier, onClick: () -> Unit) {
-    if (selected) Button(onClick = onClick, modifier = modifier) { Text(label, fontSize = 12.sp) }
-    else OutlinedButton(onClick = onClick, modifier = modifier) { Text(label, fontSize = 12.sp) }
-}
-
-@Composable
-private fun ActionCard(modifier: Modifier, symbol: String, title: String, subtitle: String, onClick: () -> Unit) {
-    Card(modifier = modifier, onClick = onClick, shape = RoundedCornerShape(20.dp),
-        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)) {
-        Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-            Text(symbol, color = MaterialTheme.colorScheme.primary, fontSize = 24.sp, fontWeight = FontWeight.Bold)
-            Text(title, fontWeight = FontWeight.Bold)
-            Text(subtitle, color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.78f), fontSize = 12.sp,
-                fontStyle = androidx.compose.ui.text.font.FontStyle.Italic,
-                maxLines = 2, overflow = TextOverflow.Ellipsis)
-        }
-    }
-}
-
-@Composable
-private fun ClickableFeatureRow(symbol: String, title: String, description: String, onClick: () -> Unit) {
-    Card(onClick = onClick, shape = RoundedCornerShape(18.dp),
-        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)) {
-        FeatureRowContent(symbol, title, description)
-    }
-}
-
-@Composable
-private fun FeatureRow(symbol: String, title: String, description: String) {
-    Card(shape = RoundedCornerShape(18.dp),
-        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)) {
-        FeatureRowContent(symbol, title, description)
-    }
-}
-
-@Composable
-private fun FeatureRowContent(symbol: String, title: String, description: String) {
-    Row(Modifier.fillMaxWidth().padding(16.dp), verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(14.dp)) {
-        Box(Modifier.size(42.dp).clip(RoundedCornerShape(13.dp))
-            .background(MaterialTheme.colorScheme.primaryContainer), contentAlignment = Alignment.Center) {
-            Text(symbol, color = MaterialTheme.colorScheme.primary, fontWeight = FontWeight.Bold, fontSize = 18.sp)
-        }
-        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-            Text(title, fontWeight = FontWeight.SemiBold, color = Color(0xFF202124))
-            Text(description, color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.78f), fontSize = 12.sp,
-                fontStyle = androidx.compose.ui.text.font.FontStyle.Italic)
-        }
-        Text("›", color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 24.sp)
-    }
-}
-
-@Composable
-private fun InfoCard(title: String, description: String, isIncorrect: Boolean = false, isCorrect: Boolean = false) {
-    val cardColor = when {
-        isIncorrect -> Color(0xFFFFE4E1)
-        isCorrect -> Color(0xFFE2F3E7)
-        else -> MaterialTheme.colorScheme.surface
-    }
-    Card(shape = RoundedCornerShape(20.dp),
-        colors = CardDefaults.cardColors(containerColor = cardColor)) {
-        Column(Modifier.fillMaxWidth().padding(18.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            Text(title, fontWeight = FontWeight.SemiBold)
-            Text(
-                description,
-                color = if (isIncorrect || isCorrect) Color(0xFF202124)
-                    else MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.82f),
-                fontStyle = if (isIncorrect || isCorrect) androidx.compose.ui.text.font.FontStyle.Normal
-                    else androidx.compose.ui.text.font.FontStyle.Italic,
-                fontSize = if (isIncorrect || isCorrect) 16.sp else 14.sp
-            )
-        }
-    }
-}
-
-@Composable
-private fun SectionHeading(title: String) {
-    Text(title, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
-}
-
-@Composable
-private fun ScreenTitle(title: String, subtitle: String) {
-    Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-        Text(title, style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold)
-        Text(subtitle, color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.78f),
-            fontStyle = androidx.compose.ui.text.font.FontStyle.Italic, fontSize = 14.sp)
-    }
-}
-
-@Composable
-private fun ProgressScreen(modifier: Modifier) {
-    val context = LocalContext.current
-    val store = remember(context) { MistakeStore(context) }
-    val scope = rememberCoroutineScope()
-    var showCompleted by rememberSaveable { mutableStateOf(false) }
-    var refreshKey by remember { mutableIntStateOf(0) }
-    var mistakes by remember { mutableStateOf<List<SavedMistake>>(emptyList()) }
-    var selectedMistakeId by rememberSaveable { mutableStateOf<Long?>(null) }
-
-    LaunchedEffect(refreshKey, showCompleted) {
-        mistakes = withContext(Dispatchers.IO) {
-            if (showCompleted) store.getCompleted() else store.getActive()
-        }
-        if (selectedMistakeId != null && mistakes.none { it.id == selectedMistakeId }) {
-            selectedMistakeId = null
-        }
-    }
-
-    ScreenColumn(modifier) {
-        ScreenTitle("Your progress", "Review mistakes and see how much you have improved.")
-        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            ModeButton("Mistake Book", !showCompleted, Modifier.weight(1f)) {
-                showCompleted = false
-                selectedMistakeId = null
-            }
-            ModeButton("Completed", showCompleted, Modifier.weight(1f)) {
-                showCompleted = true
-                selectedMistakeId = null
-            }
-        }
-        if (mistakes.isEmpty()) {
-            InfoCard(
-                if (showCompleted) "Nothing completed yet" else "Your Mistake Book is empty",
-                if (showCompleted) "Mistakes you successfully correct will appear here."
-                else "When you make a mistake during speaking practice, Fluent will save it here automatically."
-            )
-        } else {
-            Text(
-                if (showCompleted) "${mistakes.size} corrected sentence(s)" else "${mistakes.size} sentence(s) to practise",
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                style = MaterialTheme.typography.bodySmall
-            )
-            mistakes.forEach { item ->
-                Card(
-                    shape = RoundedCornerShape(18.dp),
-                    colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)
-                ) {
-                    Column(
-                        Modifier.fillMaxWidth().padding(16.dp),
-                        verticalArrangement = Arrangement.spacedBy(8.dp)
-                    ) {
-                        Text("Target sentence", fontWeight = FontWeight.SemiBold)
-                        Text(item.target)
-                        Text("You said", fontWeight = FontWeight.SemiBold, color = MaterialTheme.colorScheme.error)
-                        Text(item.spoken)
-                        if (showCompleted) {
-                            Text("Successfully corrected", color = Color(0xFF2E7D32), style = MaterialTheme.typography.bodySmall)
-                        } else {
-                            OutlinedButton(
-                                onClick = { selectedMistakeId = if (selectedMistakeId == item.id) null else item.id },
-                                modifier = Modifier.fillMaxWidth()
-                            ) {
-                                Text(if (selectedMistakeId == item.id) "Close practice" else "Practise this sentence")
-                            }
-                            if (selectedMistakeId == item.id) {
-                                Text("Listen to the target, then repeat it.", style = MaterialTheme.typography.bodySmall)
-                                VoicePracticeControls(item.target, onAccepted = {
-                                    scope.launch {
-                                        withContext(Dispatchers.IO) { store.markCorrected(item.id) }
-                                        selectedMistakeId = null
-                                        refreshKey++
-                                    }
-                                })
-                            }
-                        }
-                    }
-                }
-            }
-        }
-        Text(
-            "A sentence leaves the active Mistake Book only after speech recognition matches the target sentence.",
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-            style = MaterialTheme.typography.bodySmall
-        )
-    }
-}
-
-@Composable
-private fun SettingsScreen(modifier: Modifier, darkMode: Boolean, onDarkModeChange: (Boolean) -> Unit) {
-    ScreenColumn(modifier) {
-        ScreenTitle("Settings", "Make Fluent comfortable for your learning.")
-        Card(shape = RoundedCornerShape(20.dp),
-            colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)) {
-            Row(Modifier.fillMaxWidth().padding(18.dp), horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.CenterVertically) {
-                Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                    Text("Dark theme", fontWeight = FontWeight.SemiBold)
-                    Text("Use a darker appearance", color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 12.sp)
-                }
-                Switch(checked = darkMode, onCheckedChange = onDarkModeChange)
-            }
-        }
-        FeatureRow("↓", "Offline content", "Manage downloaded lessons and audio.")
-        FeatureRow("ⓘ", "About Fluent", "Everyday English practice, designed to work offline.")
-    }
+private fun EmptyNotice(title: String, message: String) {
+ Surface(shape = RoundedCornerShape(14.dp), color = MaterialTheme.colorScheme.surfaceVariant) {
+  Column(Modifier.fillMaxWidth().padding(18.dp), verticalArrangement = Arrangement.spacedBy(5.dp)) {
+   Text(title, fontWeight = FontWeight.SemiBold)
+   Text(message, color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.bodySmall)
+  }
+ }
 }
