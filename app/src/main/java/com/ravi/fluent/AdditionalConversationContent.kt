@@ -112,7 +112,7 @@ private val conversationSeeds = listOf(
     ConversationSeed("meeting-an-old-friend", "Meeting an old friend", "social", "Practise natural English for meeting an old friend."),
     ConversationSeed("offering-help-to-someone", "Offering help to someone", "social", "Practise natural English for offering help to someone."),
     ConversationSeed("asking-someone-to-repeat", "Asking someone to repeat", "social", "Practise natural English for asking someone to repeat."),
-    ConversationSeed("ending-a-conversation-politely", "Ending a conversation politely", "social", "Practise natural English for ending a conversation politely.")
+    ConversationSeed("ending-a-conversation-politely", "Ending a conversation politely", "social", "Practise natural English for ending a conversation politely."),
     ConversationSeed("making-a-new-friend", "Making a new friend", "social", "Practise natural English for making a new friend."),
     ConversationSeed("calling-customer-support", "Calling customer support", "service", "Practise natural English for calling customer support."),
     ConversationSeed("following-up-on-a-complaint", "Following up on a complaint", "service", "Practise natural English for following up on a complaint."),
