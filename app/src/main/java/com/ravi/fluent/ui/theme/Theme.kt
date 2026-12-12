@@ -6,35 +6,41 @@ import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.graphics.Color
 
-private val FluentBlue = Color(0xFF2457C5)
-private val FluentBlueDark = Color(0xFF9DB8FF)
+private val FluentBlue = Color(0xFF2457A6)
+private val FluentBlueDark = Color(0xFF9DBEFF)
 
 private val LightColors = lightColorScheme(
     primary = FluentBlue,
     onPrimary = Color.White,
-    primaryContainer = Color(0xFFE4ECFF),
-    onPrimaryContainer = Color(0xFF102D68),
-    secondary = Color(0xFF52627D),
-    background = Color(0xFFF5F7FB),
+    primaryContainer = Color(0xFFE5EDFA),
+    onPrimaryContainer = Color(0xFF17345F),
+    secondary = Color(0xFF52657F),
+    secondaryContainer = Color(0xFFE8EEF7),
+    onSecondaryContainer = Color(0xFF24364F),
+    background = Color(0xFFF7F8FA),
     surface = Color(0xFFFFFFFF),
-    surfaceVariant = Color(0xFFE9EDF5),
-    onBackground = Color(0xFF172033),
-    onSurface = Color(0xFF172033),
-    onSurfaceVariant = Color(0xFF68748A)
+    surfaceVariant = Color(0xFFEDF0F4),
+    onBackground = Color(0xFF182230),
+    onSurface = Color(0xFF182230),
+    onSurfaceVariant = Color(0xFF647184),
+    outline = Color(0xFFB8C1CE)
 )
 
 private val DarkColors = darkColorScheme(
     primary = FluentBlueDark,
-    onPrimary = Color(0xFF08245C),
-    primaryContainer = Color(0xFF193A78),
-    onPrimaryContainer = Color(0xFFDCE6FF),
-    secondary = Color(0xFFB7C5E1),
-    background = Color(0xFF101522),
-    surface = Color(0xFF192131),
-    surfaceVariant = Color(0xFF293449),
-    onBackground = Color(0xFFE8EDF7),
-    onSurface = Color(0xFFE8EDF7),
-    onSurfaceVariant = Color(0xFFB0BCD0)
+    onPrimary = Color(0xFF10284C),
+    primaryContainer = Color(0xFF234779),
+    onPrimaryContainer = Color(0xFFE0EAFF),
+    secondary = Color(0xFFB8C7DD),
+    secondaryContainer = Color(0xFF293A52),
+    onSecondaryContainer = Color(0xFFDCE6F5),
+    background = Color(0xFF111820),
+    surface = Color(0xFF19232E),
+    surfaceVariant = Color(0xFF293541),
+    onBackground = Color(0xFFEAF0F6),
+    onSurface = Color(0xFFEAF0F6),
+    onSurfaceVariant = Color(0xFFB3C0CE),
+    outline = Color(0xFF596777)
 )
 
 @Composable
