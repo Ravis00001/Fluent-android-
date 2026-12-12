@@ -129,8 +129,8 @@ private fun FluentHome(dark: Boolean, onDarkChange: (Boolean) -> Unit) {
    if (scenario != null) ConversationPracticeScreen(Modifier.fillMaxSize().padding(insets), scenario) { practiceScenarioId = null }
   } else Column(Modifier.fillMaxSize().padding(insets).padding(horizontal = 16.dp, vertical = 10.dp), verticalArrangement = Arrangement.spacedBy(11.dp)) {
    if (category != null) {
-    Text("‹  " + tab.label + "   /   " + category, color = MaterialTheme.colorScheme.primary,
-     fontWeight = FontWeight.SemiBold, modifier = Modifier.clickable { category = null }.padding(vertical = 3.dp))
+    Text("‹  " + tab.label + "   /   " + category + (selectedSubtopic?.let { "   /   " + it } ?: ""), color = MaterialTheme.colorScheme.primary,
+     fontWeight = FontWeight.SemiBold, modifier = Modifier.clickable { if (selectedSubtopic != null) selectedSubtopic = null else category = null }.padding(vertical = 3.dp))
    }
    OutlinedTextField(query, { query = it }, Modifier.fillMaxWidth(), singleLine = true,
     label = { Text("Search " + tab.label.lowercase()) }, leadingIcon = { Text("⌕", fontSize = 22.sp) },
@@ -141,7 +141,7 @@ private fun FluentHome(dark: Boolean, onDarkChange: (Boolean) -> Unit) {
      if (results.isEmpty()) EmptyNotice("No matching topics", "Try another word or category.")
      else LazyColumn(verticalArrangement = Arrangement.spacedBy(8.dp)) {
       items(results) { r -> Tile(r.second, "In " + r.first, saved.contains(tab.name + r.first + r.second),
-       { toggle(tab.name + r.first + r.second) }, { category = r.first }) }
+       { toggle(tab.name + r.first + r.second) }, { category = r.first; selectedSubtopic = null }) }
      }
     }
     selected != null -> {
