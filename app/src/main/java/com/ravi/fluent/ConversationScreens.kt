@@ -196,7 +196,8 @@ fun ConversationPracticeScreen(modifier: Modifier, scenario: ConversationScenari
     LaunchedEffect(ttsReady, turnIndex, selectedReplyIndex) {
         if (ttsReady && turn != null) {
             if (selectedReply == null) speakLine(turn.partnerPrompt)
-            else speakLine(selectedReply.partnerResponse)
+            else if (selectedReply.partnerResponse.isNotBlank()) speakLine(selectedReply.partnerResponse)
+            else status = "Your reply was recognised. Continue to the next exchange."
         }
     }
 
@@ -243,9 +244,13 @@ fun ConversationPracticeScreen(modifier: Modifier, scenario: ConversationScenari
                     Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                         Text("YOU SAID", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.primary)
                         Text(transcript, fontWeight = FontWeight.Medium)
-                        Text(scenario.partnerRole.uppercase(), style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.primary)
-                        Text(selectedReply.partnerResponse, style = MaterialTheme.typography.bodyLarge)
-                        OutlinedButton(onClick = { speakLine(selectedReply.partnerResponse) }) { Text("Replay response  🔊") }
+                        if (selectedReply.partnerResponse.isNotBlank()) {
+                            Text(scenario.partnerRole.uppercase(), style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.primary)
+                            Text(selectedReply.partnerResponse, style = MaterialTheme.typography.bodyLarge)
+                            OutlinedButton(onClick = { speakLine(selectedReply.partnerResponse) }) { Text("Replay response  🔊") }
+                        } else {
+                            Text("Good job. Continue to the next line of the conversation.", color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        }
                     }
                 }
                 Button(onClick = {
