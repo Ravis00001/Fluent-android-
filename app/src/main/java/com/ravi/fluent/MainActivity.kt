@@ -146,12 +146,30 @@ private fun FluentHome(dark: Boolean, onDarkChange: (Boolean) -> Unit) {
     }
     selected != null -> {
      Text(selected.description, color = MaterialTheme.colorScheme.onSurfaceVariant)
-     Text(selected.subtopics.size.toString() + " sections", style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.primary)
-     LazyColumn(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-      items(selected.subtopics) { sub ->
-       val key = tab.name + ":" + selected.name + ":" + sub
-       Tile(sub, "Practice section • Content will be added later", saved.contains(key), { toggle(key) }, { })
+     if (tab == MainTab.CONVERSATIONS && selected.name == "Office & workplace" && selectedSubtopic != null) {
+      val scenarios = officeWorkplaceDialogues.filter { it.description.endsWith("• " + selectedSubtopic) }
+      Text(scenarios.size.toString() + " conversations", style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.primary)
+      LazyColumn(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+       items(scenarios) { scenario ->
+        Card(Modifier.fillMaxWidth().clickable { practiceScenarioId = scenario.id }, shape = RoundedCornerShape(14.dp), colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)) {
+         Column(Modifier.fillMaxWidth().padding(14.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+          Text(scenario.title, fontWeight = FontWeight.SemiBold)
+          Text("4 speaking exchanges", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.primary)
+         }
+        }
+       }
       }
+     } else if (selectedSubtopic == null) {
+      Text(selected.subtopics.size.toString() + " sections", style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.primary)
+      LazyColumn(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+       items(selected.subtopics) { sub ->
+        val key = tab.name + ":" + selected.name + ":" + sub
+        val ready = tab == MainTab.CONVERSATIONS && selected.name == "Office & workplace" && sub in listOf("Talking to colleagues", "Speaking to your manager", "Asking for help", "Giving updates")
+        Tile(sub, if (ready) "10 conversations ready to practise" else "Practice section • Content will be added later", saved.contains(key), { toggle(key) }, { if (ready) selectedSubtopic = sub })
+       }
+      }
+     } else {
+      EmptyNotice("No conversations available", "More conversations for this section will be added in a future batch.")
      }
     }
     else -> {
