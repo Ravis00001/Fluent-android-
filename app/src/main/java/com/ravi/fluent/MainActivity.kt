@@ -125,7 +125,7 @@ private fun FluentHome(dark: Boolean, onDarkChange: (Boolean) -> Unit) {
   } } }
  ) { insets ->
   if (practiceScenarioId != null) {
-   val scenario = (officeWorkplaceDialogues + officeWorkplaceDialoguesBatch2 + officeWorkplaceDialoguesBatch3).firstOrNull { it.id == practiceScenarioId }
+   val scenario = (officeWorkplaceDialogues + officeWorkplaceDialoguesBatch2 + officeWorkplaceDialoguesBatch3 + meetingsDiscussionsDialoguesBatch4).firstOrNull { it.id == practiceScenarioId }
    if (scenario != null) ConversationPracticeScreen(Modifier.fillMaxSize().padding(insets), scenario) { practiceScenarioId = null }
   } else Column(Modifier.fillMaxSize().padding(insets).padding(horizontal = 16.dp, vertical = 10.dp), verticalArrangement = Arrangement.spacedBy(11.dp)) {
    if (category != null) {
@@ -146,8 +146,8 @@ private fun FluentHome(dark: Boolean, onDarkChange: (Boolean) -> Unit) {
     }
     selected != null -> {
      Text(selected.description, color = MaterialTheme.colorScheme.onSurfaceVariant)
-     if (tab == MainTab.CONVERSATIONS && selected.name == "Office & workplace" && selectedSubtopic != null) {
-      val scenarios = (officeWorkplaceDialogues + officeWorkplaceDialoguesBatch2).filter { it.description.endsWith("• " + selectedSubtopic) }
+     if (tab == MainTab.CONVERSATIONS && selected.name in listOf("Office & workplace", "Meetings & discussions") && selectedSubtopic != null) {
+      val scenarios = (if (selected.name == "Office & workplace") officeWorkplaceDialogues + officeWorkplaceDialoguesBatch2 + officeWorkplaceDialoguesBatch3 else meetingsDiscussionsDialoguesBatch4).filter { it.description.endsWith("• " + selectedSubtopic) }
       Text(scenarios.size.toString() + " conversations", style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.primary)
       LazyColumn(verticalArrangement = Arrangement.spacedBy(8.dp)) {
        items(scenarios) { scenario ->
@@ -164,7 +164,7 @@ private fun FluentHome(dark: Boolean, onDarkChange: (Boolean) -> Unit) {
       LazyColumn(verticalArrangement = Arrangement.spacedBy(8.dp)) {
        items(selected.subtopics) { sub ->
         val key = tab.name + ":" + selected.name + ":" + sub
-        val ready = tab == MainTab.CONVERSATIONS && selected.name == "Office & workplace" && sub in listOf("Talking to colleagues", "Speaking to your manager", "Asking for help", "Giving updates", "Explaining a problem", "Deadlines and priorities", "Office administration", "Workplace small talk", "First day at work", "Handovers")
+        val ready = tab == MainTab.CONVERSATIONS && ((selected.name == "Office & workplace" && sub in listOf("Talking to colleagues", "Speaking to your manager", "Asking for help", "Giving updates", "Explaining a problem", "Deadlines and priorities", "Office administration", "Workplace small talk", "First day at work", "Handovers")) || (selected.name == "Meetings & discussions" && sub in listOf("Starting a meeting", "Sharing opinions", "Agreeing and disagreeing", "Asking questions", "Clarifying a point")))
         Tile(sub, if (ready) "10 conversations ready to practise" else "Practice section • Content will be added later", saved.contains(key), { toggle(key) }, { if (ready) selectedSubtopic = sub })
        }
       }
