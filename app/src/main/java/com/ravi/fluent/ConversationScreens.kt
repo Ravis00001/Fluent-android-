@@ -223,15 +223,20 @@ fun ConversationPracticeScreen(modifier: Modifier, scenario: ConversationScenari
                 }
             }
             if (selectedReply == null) {
-                Text("Some ways you could reply", fontWeight = FontWeight.SemiBold)
-                Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                    turn.replies.forEach { suggestion ->
-                        Card(colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant)) {
-                            Text("•  " + suggestion.text, modifier = Modifier.fillMaxWidth().padding(12.dp), style = MaterialTheme.typography.bodyMedium)
+                val hasSuggestions = turn.replies.any { it.text.isNotBlank() }
+                if (hasSuggestions) {
+                    Text("Some ways you could reply", fontWeight = FontWeight.SemiBold)
+                    Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                        turn.replies.filter { it.text.isNotBlank() }.forEach { suggestion ->
+                            Card(colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant)) {
+                                Text("•  " + suggestion.text, modifier = Modifier.fillMaxWidth().padding(12.dp), style = MaterialTheme.typography.bodyMedium)
+                            }
                         }
                     }
+                    Text("These are examples only. Don't select them. Say your own answer, or use one as inspiration.", color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.bodySmall)
+                } else {
+                    Text("This final line has no supplied reply. Respond naturally to complete the dialogue.", color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.bodySmall)
                 }
-                Text("These are examples only. Don't select them. Say your own answer, or use one as inspiration.", color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.bodySmall)
                 Button(onClick = {
                     val permission = ContextCompat.checkSelfPermission(context, Manifest.permission.RECORD_AUDIO)
                     if (permission == PackageManager.PERMISSION_GRANTED) startListening()
@@ -268,6 +273,7 @@ fun ConversationPracticeScreen(modifier: Modifier, scenario: ConversationScenari
 }
 
 private fun chooseConversationReply(replies: List<ConversationReply>, spoken: String): Int {
+    if (replies.isNotEmpty() && replies.all { it.text.isBlank() }) return 0
     val stopWords = setOf("a", "an", "the", "is", "am", "are", "i", "you", "to", "of", "and", "please", "would", "like", "can", "could", "my", "we", "it")
     val spokenWords = spoken.lowercase(Locale.ROOT).split(Regex("[^a-z0-9]+")).filter { it.length > 1 && it !in stopWords }.toSet()
     if (spokenWords.isEmpty()) return 0
