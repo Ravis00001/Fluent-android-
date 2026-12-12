@@ -93,6 +93,8 @@ private fun FluentHome(dark: Boolean, onDarkChange: (Boolean) -> Unit) {
  var tab by rememberSaveable { mutableStateOf(MainTab.CONVERSATIONS) }
  var category by rememberSaveable { mutableStateOf<String?>(null) }
  var query by rememberSaveable { mutableStateOf("") }
+ var selectedSubtopic by rememberSaveable { mutableStateOf<String?>(null) }
+ var practiceScenarioId by rememberSaveable { mutableStateOf<String?>(null) }
  val context = LocalContext.current
  val prefs = remember(context) { context.getSharedPreferences("fluent_navigation", 0) }
  val saved = remember { mutableStateListOf<String>().apply { addAll(prefs.getStringSet("saved", emptySet()) ?: emptySet()) } }
@@ -100,8 +102,8 @@ private fun FluentHome(dark: Boolean, onDarkChange: (Boolean) -> Unit) {
   if (saved.contains(key)) saved.remove(key) else saved.add(key)
   prefs.edit().putStringSet("saved", saved.toSet()).apply()
  }
- BackHandler(enabled = category != null || query.isNotBlank()) {
-  if (category != null) category = null else query = ""
+ BackHandler(enabled = practiceScenarioId != null || selectedSubtopic != null || category != null || query.isNotBlank()) {
+  when { practiceScenarioId != null -> practiceScenarioId = null; selectedSubtopic != null -> selectedSubtopic = null; category != null -> category = null; else -> query = "" }
  }
  val list = topics(tab)
  val selected = list.firstOrNull { it.name == category }
