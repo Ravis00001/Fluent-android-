@@ -146,7 +146,7 @@ private fun FluentHome(dark: Boolean, onDarkChange: (Boolean) -> Unit) {
     }
     selected != null -> {
      Text(selected.description, color = MaterialTheme.colorScheme.onSurfaceVariant)
-     if (tab == MainTab.CONVERSATIONS && selected.name in listOf("Office & workplace", "Meetings & discussions", "Interviews & career", "Market & shopping") && selectedSubtopic != null) {
+     if (tab == MainTab.CONVERSATIONS && selected.name in listOf("Office & workplace", "Meetings & discussions", "Interviews & career", "Market & shopping", "Showroom & retail", "Food & hospitality", "Travel & transport") && selectedSubtopic != null) {
       val scenarios = (if (selected.name == "Office & workplace") officeWorkplaceDialogues + officeWorkplaceDialoguesBatch2 + officeWorkplaceDialoguesBatch3 else if (selected.name == "Meetings & discussions") meetingsDiscussionsDialoguesBatch4 + meetingsDiscussionsDialoguesBatch5 else if (selected.name == "Interviews & career") interviewsCareerDialoguesBatch6 + interviewsMarketDialoguesBatch7 else if (selected.name == "Showroom & retail") retailHospitalityDialoguesBatch9 else if (selected.name == "Food & hospitality") retailHospitalityDialoguesBatch9 + travelHospitalityDialoguesBatch10 else if (selected.name == "Travel & transport") travelHospitalityDialoguesBatch10 else interviewsMarketDialoguesBatch7).filter { it.description.endsWith("• " + selectedSubtopic) }
       Text(scenarios.size.toString() + " conversations", style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.primary)
       LazyColumn(verticalArrangement = Arrangement.spacedBy(8.dp)) {
