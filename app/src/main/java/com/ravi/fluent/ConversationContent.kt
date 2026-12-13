@@ -68,4 +68,4 @@ private val starterConversationScenarios = listOf(
     ))
 )
 
-val conversationScenarios = starterConversationScenarios + expandedConversationScenarios + additionalConversationScenarios + officeWorkplaceDialogues + officeWorkplaceDialoguesBatch2 + officeWorkplaceDialoguesBatch3 + meetingsDiscussionsDialoguesBatch4 + meetingsDiscussionsDialoguesBatch5 + interviewsCareerDialoguesBatch6 + interviewsMarketDialoguesBatch7 + marketDialoguesBatch8 + retailHospitalityDialoguesBatch9 + travelHospitalityDialoguesBatch10
+val conversationScenarios = starterConversationScenarios + expandedConversationScenarios + additionalConversationScenarios + officeWorkplaceDialogues + officeWorkplaceDialoguesBatch2 + officeWorkplaceDialoguesBatch3 + meetingsDiscussionsDialoguesBatch4 + meetingsDiscussionsDialoguesBatch5 + interviewsCareerDialoguesBatch6 + interviewsMarketDialoguesBatch7 + marketDialoguesBatch8 + retailHospitalityDialoguesBatch9 + travelHospitalityDialoguesBatch10 + publicLifeDialoguesBatch12
