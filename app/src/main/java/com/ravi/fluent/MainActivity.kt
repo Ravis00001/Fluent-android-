@@ -125,7 +125,7 @@ private fun FluentHome(dark: Boolean, onDarkChange: (Boolean) -> Unit) {
   } } }
  ) { insets ->
   if (practiceScenarioId != null) {
-   val scenario = (officeWorkplaceDialogues + officeWorkplaceDialoguesBatch2 + officeWorkplaceDialoguesBatch3 + meetingsDiscussionsDialoguesBatch4 + meetingsDiscussionsDialoguesBatch5 + interviewsCareerDialoguesBatch6).firstOrNull { it.id == practiceScenarioId }
+   val scenario = (officeWorkplaceDialogues + officeWorkplaceDialoguesBatch2 + officeWorkplaceDialoguesBatch3 + meetingsDiscussionsDialoguesBatch4 + meetingsDiscussionsDialoguesBatch5 + interviewsCareerDialoguesBatch6 + interviewsMarketDialoguesBatch7).firstOrNull { it.id == practiceScenarioId }
    if (scenario != null) ConversationPracticeScreen(Modifier.fillMaxSize().padding(insets), scenario) { practiceScenarioId = null }
   } else Column(Modifier.fillMaxSize().padding(insets).padding(horizontal = 16.dp, vertical = 10.dp), verticalArrangement = Arrangement.spacedBy(11.dp)) {
    if (category != null) {
@@ -146,8 +146,8 @@ private fun FluentHome(dark: Boolean, onDarkChange: (Boolean) -> Unit) {
     }
     selected != null -> {
      Text(selected.description, color = MaterialTheme.colorScheme.onSurfaceVariant)
-     if (tab == MainTab.CONVERSATIONS && selected.name in listOf("Office & workplace", "Meetings & discussions", "Interviews & career") && selectedSubtopic != null) {
-      val scenarios = (if (selected.name == "Office & workplace") officeWorkplaceDialogues + officeWorkplaceDialoguesBatch2 + officeWorkplaceDialoguesBatch3 else if (selected.name == "Meetings & discussions") meetingsDiscussionsDialoguesBatch4 + meetingsDiscussionsDialoguesBatch5 else interviewsCareerDialoguesBatch6).filter { it.description.endsWith("• " + selectedSubtopic) }
+     if (tab == MainTab.CONVERSATIONS && selected.name in listOf("Office & workplace", "Meetings & discussions", "Interviews & career", "Market & shopping") && selectedSubtopic != null) {
+      val scenarios = (if (selected.name == "Office & workplace") officeWorkplaceDialogues + officeWorkplaceDialoguesBatch2 + officeWorkplaceDialoguesBatch3 else if (selected.name == "Meetings & discussions") meetingsDiscussionsDialoguesBatch4 + meetingsDiscussionsDialoguesBatch5 else if (selected.name == "Interviews & career") interviewsCareerDialoguesBatch6 + interviewsMarketDialoguesBatch7 else interviewsMarketDialoguesBatch7).filter { it.description.endsWith("• " + selectedSubtopic) }
       Text(scenarios.size.toString() + " conversations", style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.primary)
       LazyColumn(verticalArrangement = Arrangement.spacedBy(8.dp)) {
        items(scenarios) { scenario ->
@@ -164,7 +164,7 @@ private fun FluentHome(dark: Boolean, onDarkChange: (Boolean) -> Unit) {
       LazyColumn(verticalArrangement = Arrangement.spacedBy(8.dp)) {
        items(selected.subtopics) { sub ->
         val key = tab.name + ":" + selected.name + ":" + sub
-        val ready = tab == MainTab.CONVERSATIONS && ((selected.name == "Office & workplace" && sub in listOf("Talking to colleagues", "Speaking to your manager", "Asking for help", "Giving updates", "Explaining a problem", "Deadlines and priorities", "Office administration", "Workplace small talk", "First day at work", "Handovers")) || (selected.name == "Meetings & discussions" && sub in listOf("Starting a meeting", "Sharing opinions", "Agreeing and disagreeing", "Asking questions", "Clarifying a point", "Making suggestions", "Presenting an idea", "Summarising decisions", "Interrupting politely", "Following up")) || (selected.name == "Interviews & career" && sub in listOf("Job interview", "Introducing yourself", "Describing experience", "Discussing salary", "Asking about a job")))
+        val ready = tab == MainTab.CONVERSATIONS && ((selected.name == "Office & workplace" && sub in listOf("Talking to colleagues", "Speaking to your manager", "Asking for help", "Giving updates", "Explaining a problem", "Deadlines and priorities", "Office administration", "Workplace small talk", "First day at work", "Handovers")) || (selected.name == "Meetings & discussions" && sub in listOf("Starting a meeting", "Sharing opinions", "Agreeing and disagreeing", "Asking questions", "Clarifying a point", "Making suggestions", "Presenting an idea", "Summarising decisions", "Interrupting politely", "Following up")) || (selected.name == "Interviews & career" && sub in listOf("Job interview", "Introducing yourself", "Describing experience", "Discussing salary", "Asking about a job", "Resignation", "Performance review", "Career planning")) || (selected.name == "Market & shopping" && sub in listOf("Local market", "Grocery store")))
         Tile(sub, if (ready) "10 conversations ready to practise" else "Practice section • Content will be added later", saved.contains(key), { toggle(key) }, { if (ready) selectedSubtopic = sub })
        }
       }
